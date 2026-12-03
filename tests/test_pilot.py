@@ -33,7 +33,7 @@ def test_check_counts_identifies_and_flags(tmp_path):
 
     a = ph / P.PILOT0[0]["folder"]
     (a / "0.png").unlink()                                              # missing photo
-    _shoot(a / "1.png", "table", 1, scale=2.4, tilt_deg=25)             # card cut off at the edge
+    _shoot(a / "1.png", "table", 1, scale=1.3, tilt_deg=10)             # card partly cut off (2 of 4 corners)
     _shoot(ph / P.PILOT0[5]["folder"] / "0.png", "table", 0)            # wrong card in the glare block
     rep = P.check_session(tmp_path, "S")
     text = P.render_check(rep)
@@ -41,4 +41,5 @@ def test_check_counts_identifies_and_flags(tmp_path):
     blk = rep["blocks"][0]
     assert blk["photos"] == 8 and "table 0" in blk["missing_cards"] and blk["not_identified"]
     assert "table 0" in rep["blocks"][5]["extra_cards"]
-    assert "Not ready yet" in text and "corner markers found" in text
+    assert "Not ready yet" in text and "corner markers found" in text and "RETAKE" in text
+    assert rep["blocks"][0]["problem"] and not rep["blocks"][6]["problem"]

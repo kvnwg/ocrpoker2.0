@@ -140,11 +140,15 @@ def check_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
         entry = {"block": b["block"], "folder": b["folder"], "photos": len(imgs), "expected": sum(exp.values()),
                  "identified": sum(got.values()), "missing_cards": [_card_name(*c) for c in missing.elements()],
                  "extra_cards": [_card_name(*c) for c in extra.elements()], "not_identified": unread}
-        # Missing cards are a problem only if no unidentified photo could account for them.
-        if len(imgs) < sum(exp.values()):
-            report["problems"] += 1
-        elif missing and len(unread) < sum(missing.values()):
-            report["problems"] += 1
+        # 1-3 of 4 corner markers found almost always means the card was cut off or covered: retake.
+        # 0 found (very blurry or card missed) and 4 found but unreadable id are kept as data.
+        for u in unread:
+            u["retake"] = 0 < u.get("markers", 0) < 4
+        problem = (len(imgs) < sum(exp.values())
+                   or (missing and len(unread) < sum(missing.values()))
+                   or any(u["retake"] for u in unread))
+        entry["problem"] = bool(problem)
+        report["problems"] += bool(problem)
         if unread or extra:
             report["warnings"] += 1
         report["blocks"].append(entry)
@@ -162,7 +166,7 @@ def check_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
 def render_check(rep: dict) -> str:
     out = [f"Pilot check for {rep['session']}", ""]
     for b in rep["blocks"]:
-        status = "ok" if b["photos"] >= b["expected"] and not b["missing_cards"] else "CHECK"
+        status = "CHECK" if b.get("problem") else "ok"
         out.append(f"[{status}] {b['block']}: {b['photos']}/{b['expected']} photos, {b['identified']} cards identified")
         if b["missing_cards"]:
             out.append(f"      missing: {', '.join(b['missing_cards'])}")
@@ -170,12 +174,13 @@ def render_check(rep: dict) -> str:
             out.append(f"      not expected here: {', '.join(b['extra_cards'])} (wrong folder or wrong card shown?)")
         for u in b["not_identified"]:
             why = u.get("error") or f"{u['markers']}/4 corner markers found"
-            out.append(f"      {u['file']}: card not identified ({why})")
+            todo = ("RETAKE: a corner of the card is probably cut off or covered" if u.get("retake") else
+                    "keep it if the card is in the photo (blurry or glary photos are data); retake if it missed the card")
+            out.append(f"      {u['file']}: card not identified ({why}). {todo}")
     out.append(f"[{'ok' if rep['videos'] else 'CHECK'}] video: {', '.join(rep['videos']) or 'none found in photos/videos/'}")
     if rep["unknown_folders"]:
         out.append(f"note: folders not in the shot list (ignored): {', '.join(rep['unknown_folders'])}")
-    out += ["", "Photos marked 'card not identified': if a corner of the card is cut off, retake that photo. "
-            "If it is only blurry or glary, keep it; that is data.", ""]
+    out += [""]
     out.append("READY TO SEND." if rep["ready"] else "Not ready yet: fix the CHECK lines above, then run this again.")
     return "\n".join(out)
 
