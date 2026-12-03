@@ -178,3 +178,90 @@ def render_check(rep: dict) -> str:
             "If it is only blurry or glary, keep it; that is data.", ""]
     out.append("READY TO SEND." if rep["ready"] else "Not ready yet: fix the CHECK lines above, then run this again.")
     return "\n".join(out)
+
+
+PILOT_EVAL_ENGINES = ("tesseract", "tesseract+wl", "rapidocr-rec", "applevision")
+
+
+def pilot_eval(session: str, root, dataset, results, engines: str = "auto", force: bool = False) -> int:
+    """Ingest a shot session once, run every available engine on it, write runs, reports and a comparison."""
+    import json
+    from . import dataset as DS
+    from . import samples as S
+    from .ocr import ENGINES, get_engine
+    from .pipeline import PipelineConfig, run
+    from .report import compare_v1, render_v1
+
+    root, dataset, results = Path(root), Path(dataset), Path(results)
+    sdir = root / session
+    ds_session = dataset / "physical" / session
+    if ds_session.exists():
+        print(f"Reusing ingested session {ds_session} (sessions are immutable, not re-ingested).")
+    else:
+        meta_path, photos = sdir / "session.json", sdir / "photos"
+        if not meta_path.exists() or not photos.exists():
+            print(f"Cannot find {meta_path} and {photos}. Run pilot-setup first, and put the photos in the block folders.")
+            return 2
+        DS.ingest(photos, dataset / "physical", json.loads(meta_path.read_text()))
+        print(f"Ingested {photos} into {ds_session}.")
+    DS.assign_split(dataset, session, "train")
+    val = DS.validate_dataset(dataset)
+    if not val["ok"]:
+        print("Dataset validation reported errors, stopping:")
+        for e in val["errors"]:
+            print(f"  - {e}")
+        return 1
+
+    if engines == "auto":
+        names, skipped = [], []
+        for n in PILOT_EVAL_ENGINES:
+            if n not in ENGINES:
+                continue
+            ok, msg = ENGINES[n]().available()
+            (names if ok else skipped).append(n if ok else (n, msg))
+        for n, msg in skipped:
+            print(f"Skipping {n}: {msg}")
+    else:
+        names = [e.strip() for e in engines.split(",") if e.strip()]
+        unknown = [n for n in names if n not in ENGINES]
+        if unknown:
+            print(f"Unknown engine(s): {', '.join(unknown)}. Known: {', '.join(ENGINES)}")
+            return 2
+        bad = [(n, get_engine(n).available()) for n in names]
+        bad = [(n, a[1]) for n, a in bad if not a[0]]
+        if bad:
+            for n, msg in bad:
+                print(f"Engine {n} is not available: {msg}")
+            return 2
+    if not names:
+        print("No engine is available. Run `ocrbench doctor`.")
+        return 2
+
+    outs = {n: results / "runs" / f"{session.lower()}_{n.replace('+', '-')}" for n in names}
+    exist = [str(o) for o in outs.values() if o.exists()]
+    if exist and not force:
+        print("Run directories already exist (use --force to overwrite):\n  " + "\n  ".join(exist))
+        return 1
+    if force:
+        import shutil
+        for o in outs.values():
+            shutil.rmtree(o, ignore_errors=True)
+
+    samples = S.physical(ds_session, dataset, skip_top_level=True)
+    print(f"{len(samples)} photos to evaluate (the rig photo and other top-level images are skipped).")
+    runs = []
+    for n in names:
+        print(f"Running {n} ...")
+        r = run(samples, PipelineConfig(engine=n, modes=("pipeline", "reference")), outs[n])
+        (outs[n] / "REPORT.md").write_text(render_v1(r) + "\n")
+        runs.append(r)
+    results.mkdir(parents=True, exist_ok=True)
+    cmp_path = results / f"{session.upper()}_COMPARE.md"
+    text = compare_v1(runs)
+    cmp_path.write_text(text + "\n")
+    print(text)
+    print("\nOutput:")
+    for n in names:
+        print(f"  {outs[n]}/REPORT.md")
+    print(f"  {cmp_path}")
+    return 0

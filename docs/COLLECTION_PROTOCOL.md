@@ -48,17 +48,13 @@ Copy the photos into the block folders (AirDrop with "All Photos Data" on, or a 
 ocrbench pilot-check
 ```
 It reads every photo (no OCR, a few seconds), confirms each folder has the right cards, and flags missing photos, cards in the wrong folder and photos where a card corner is cut off. Fix any CHECK lines it prints; when it says READY TO SEND:
-- **Preferred:** in the Claude desktop app, connect the `sessions/A-pilot-0` folder with "Add folder" and tell me. I ingest it, evaluate Tesseract and RapidOCR, and report; Apple Vision has to run on your Mac, so I will give you one command for it.
-- **Or** compress the folder (right-click > Compress) and attach the zip, if it is within the chat upload limit (32 HEIC photos plus a 4K video can exceed it; the folder connection has no such limit).
-- **Or** run the evaluation yourself:
+- **Preferred, on the Mac:**
 ```
-ocrbench ingest --src sessions/A-pilot-0/photos --session-json sessions/A-pilot-0/session.json --split train
-ocrbench validate-dataset
-ocrbench eval-physical --engine tesseract+wl --session datasets/physical/A-pilot-0 --out results/runs/pilot0_tesseract-wl
-ocrbench eval-physical --engine rapidocr-rec --session datasets/physical/A-pilot-0 --out results/runs/pilot0_rapidocr-rec
-ocrbench eval-physical --engine applevision --session datasets/physical/A-pilot-0 --out results/runs/pilot0_applevision
-ocrbench report results/runs/pilot0_tesseract-wl results/runs/pilot0_rapidocr-rec results/runs/pilot0_applevision --compare
+ocrbench pilot-eval
 ```
+It ingests the session once, runs every engine that is installed (Tesseract, Tesseract with word list, RapidOCR, Apple Vision) in one environment, and records real M3 latency and memory. Then send Claude the folder `results/runs/a-pilot-0_*` and the file `results/A-PILOT-0_COMPARE.md` (small text files) by attaching a zip or connecting the folder. Use `--engines tesseract,applevision` to pick engines and `--force` to redo a run.
+- **Or** connect `sessions/A-pilot-0` in the Claude desktop app and I evaluate Tesseract and RapidOCR; Apple Vision still needs your Mac.
+- **Or** attach a zip of the folder, if within the chat upload limit (HEIC photos plus a 4K video may exceed it).
 
 ### What Pilot-0 decides
 - If calibration or id decoding fails on more than a few photos: fix the cards (marker size, quiet zones, id strip) before any further shooting.

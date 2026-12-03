@@ -69,8 +69,11 @@ def _session_split(dataset_root, session_id: str) -> str | None:
     return None
 
 
-def physical(session_dir, dataset_root=None) -> list:
-    """Photos of a controlled-fixture session. Fixture id and family are decoded from each photo."""
+def physical(session_dir, dataset_root=None, skip_top_level=False) -> list:
+    """Photos of a controlled-fixture session. Fixture id and family are decoded from each photo.
+
+    skip_top_level drops images directly in images/ (not in a block folder) and any image whose
+    file stem starts with "rig" (the setup photo of the whole rig)."""
     sdir = Path(session_dir)
     meta = json.loads((sdir / "session.json").read_text())
     if meta.get("source") != "controlled-fixture":
@@ -80,6 +83,8 @@ def physical(session_dir, dataset_root=None) -> list:
     out = []
     for path in iter_images(sdir / "images"):
         rel = path.relative_to(sdir / "images")
+        if skip_top_level and (str(rel.parent) == "." or path.stem.lower().startswith("rig")):
+            continue
         cond = str(rel.parent) if str(rel.parent) != "." else "root"
 
         def load(path=path):

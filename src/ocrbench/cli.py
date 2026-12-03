@@ -119,6 +119,14 @@ def main(argv=None) -> int:
     p.add_argument("--session", default="A-pilot-0")
     p.add_argument("--root", default=str(REPO / "sessions"))
 
+    p = sub.add_parser("pilot-eval", help="ingest a shot session once and evaluate every available engine on it")
+    p.add_argument("--session", default="A-pilot-0")
+    p.add_argument("--root", default=str(REPO / "sessions"))
+    p.add_argument("--dataset", default=str(REPO / "datasets"))
+    p.add_argument("--results", default=str(REPO / "results"))
+    p.add_argument("--engines", default="auto", help="auto or a comma list, e.g. tesseract,applevision")
+    p.add_argument("--force", action="store_true", help="overwrite existing run directories")
+
     p = sub.add_parser("export-fixtures", help="write fixture PNGs + ground-truth manifest")
     p.add_argument("--ids", default="0-9", help="e.g. '0-5' or '0-5,ladder:0-2'")
     p.add_argument("--family", default="table")
@@ -222,6 +230,9 @@ def main(argv=None) -> int:
         rep = check_session(Path(a.root), a.session)
         print(render_check(rep))
         return 0 if rep["ready"] else 1
+    if a.cmd == "pilot-eval":
+        from .pilot import pilot_eval
+        return pilot_eval(a.session, a.root, a.dataset, a.results, a.engines, a.force)
     if a.cmd == "devices":
         from .capture import list_devices
         print(json.dumps(list_devices(), indent=1))

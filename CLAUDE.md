@@ -32,6 +32,7 @@ Goal: measurable, reproducible recognition performance on actual iPhone camera i
 ## Commands
 - `pip install -e .` then `pytest -q` (all tests) or `pytest -q -m "not ocr"` (no OCR engines needed); must stay green
 - `ocrbench bench --engine tesseract --split dev --n 12 --out results/runs/<name>` (simulated, modes pipeline/oracle_geometry/reference)
+- `ocrbench pilot-eval [--session A-pilot-0] [--engines auto|a,b] [--force]` (ingest once, run every available engine, write results/runs/<session>_<engine> and results/<SESSION>_COMPARE.md)
 - `ocrbench eval-physical --engine <e> --session datasets/physical/<id> --out results/runs/<name>`
 - `ocrbench report <run> [<run> ...] [--compare]`, `ocrbench metrics <run>`, `ocrbench calib-compare <run>`, `ocrbench redecode <run> --grammar <g> --out <dir>`
 - `ocrbench display --ids "0-5,ladder:0-2" --manual`, `ocrbench ingest ...`, `ocrbench validate-dataset`

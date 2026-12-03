@@ -68,3 +68,6 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
 - Added `scripts/setup_mac.sh` (Tesseract, venv, HEIC, Apple Vision, checks, Pilot-0 folders), `ocrbench doctor` (one test read per engine), `ocrbench pilot-setup` (exact block folders, SHOTLIST.md with per-block display commands, session.json) and `ocrbench pilot-check` (photo counts, card identity per photo, framing problems; no OCR).
 - Found while testing a clean install: the dependency pin asked for RapidOCR >= 1.3, which pip cannot resolve, while every result so far used 1.2.3. Pinned `rapidocr-onnxruntime==1.2.3` so the Mac runs the tested engine and API.
 - Checked 12 MP (4032x3024) simulated frames: markers are found in about 85 ms when all four corners are in frame; a close-up with a corner out of frame fails calibration, which is what `pilot-check` flags.
+
+## E012: pilot-eval (2026-12-03)
+- Added `ocrbench pilot-eval`: ingests a shot session once (split train), runs every available engine (tesseract, tesseract+wl, rapidocr-rec, applevision) in modes pipeline and reference on the Mac, writes results/runs/<session>_<engine>/ with REPORT.md plus results/<SESSION>_COMPARE.md; the top-level rig photo is skipped.
