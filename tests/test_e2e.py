@@ -11,7 +11,8 @@ from ocrbench import fixtures as F
 from ocrbench.ocr import get_engine
 from test_dataset import BASE
 
-pytestmark = pytest.mark.skipif(not get_engine("tesseract").available()[0], reason="tesseract missing")
+pytestmark = [pytest.mark.ocr,
+              pytest.mark.skipif(not get_engine("tesseract").available()[0], reason="tesseract missing")]
 
 
 def test_clean_regression_floor():

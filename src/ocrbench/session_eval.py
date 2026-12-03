@@ -1,4 +1,6 @@
-"""Evaluate recorded physical sessions.
+"""LEGACY v0 physical-session evaluation (superseded by pipeline.py + samples.physical).
+
+Evaluate recorded physical sessions.
 
 controlled-fixture sessions: ground truth comes from the fixture id decoded off the image.
 testing-hub sessions: ground truth comes from human annotations (polygon + text per field).
@@ -15,7 +17,6 @@ import numpy as np
 import psutil
 
 from . import evaluate as E
-from . import fixtures as F
 from .capture import iter_images, load_image, parse_setup, read_exif
 from .dataset import load_splits
 from .ocr import PREPROCESSORS, get_engine, levenshtein, normalize
@@ -70,7 +71,7 @@ def run_session_eval(engine_name: str, session_dir: Path, params: E.EvalParams, 
         for k, ids in load_splits(dataset_root).items():
             if smeta["session_id"] in ids:
                 split = k
-    engine = get_engine(engine_name)
+    engine = get_engine(E.LEGACY_ENGINE_ALIASES.get(engine_name, engine_name))
     ok, msg = engine.available()
     if not ok:
         raise RuntimeError(f"{engine_name} unavailable: {msg}")

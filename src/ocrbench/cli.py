@@ -1,4 +1,9 @@
-"""ocrbench command line."""
+"""ocrbench command line.
+
+v1 (ADR-001): bench, eval-physical, metrics, report, calib-compare, redecode.
+Inference commands only write runs; every number comes from `metrics`/`report` over stored
+predictions. Legacy v0 runner: sim-benchmark, eval-session (kept to regenerate the v0 goldens).
+"""
 from __future__ import annotations
 
 import argparse
@@ -20,6 +25,49 @@ def _ids(spec: str) -> list[int]:
     return out
 
 
+def _items(spec: str, default_family: str = "table") -> list:
+    """'0-5,ladder:0-2' -> [('table',0)..('table',5),('ladder',0)..('ladder',2)]"""
+    out = []
+    for tok in spec.split(","):
+        fam, _, rng = tok.rpartition(":")
+        out += [(fam or default_family, i) for i in _ids(rng)]
+    return out
+
+
+def _route(spec: str) -> tuple:
+    if not spec:
+        return ()
+    return tuple(tuple(kv.split("=", 1)) for kv in spec.split(","))
+
+
+def _policy(a, manifest):
+    from .metrics import Policy
+    over = {}
+    if a.reject_thr is not None:
+        over["reject_thr"] = a.reject_thr
+    if a.conf_thr is not None:
+        over["conf_thr"] = a.conf_thr
+    if a.reject_invalid:
+        over["reject_invalid"] = True
+    return Policy.from_manifest(manifest, **over)
+
+
+def _add_policy_args(p):
+    p.add_argument("--cluster", choices=["fixture", "frame", "session"], default="fixture")
+    p.add_argument("--reject-thr", type=float)
+    p.add_argument("--conf-thr", type=float)
+    p.add_argument("--reject-invalid", action="store_true", help="also reject grammar-invalid reads")
+    p.add_argument("--n-boot", type=int, default=2000)
+
+
+def _add_pipeline_args(p, modes_default):
+    p.add_argument("--engine", required=True, help="tesseract, tesseract+wl, rapidocr, rapidocr-rec, paddleocr, applevision")
+    p.add_argument("--route", default="", help="per-kind overrides, e.g. amount=rapidocr-rec,rank=tesseract+wl")
+    p.add_argument("--enhance", default="basic", help="none, basic, otsu, clahe")
+    p.add_argument("--grammar", default="fixture-v1")
+    p.add_argument("--modes", default=modes_default)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="ocrbench")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -27,11 +75,13 @@ def main(argv=None) -> int:
     sub.add_parser("devices", help="probe attached cameras / UVC capture devices")
 
     p = sub.add_parser("export-fixtures", help="write fixture PNGs + ground-truth manifest")
-    p.add_argument("--ids", default="0-9")
+    p.add_argument("--ids", default="0-9", help="e.g. '0-5' or '0-5,ladder:0-2'")
+    p.add_argument("--family", default="table")
     p.add_argument("--out", default=str(REPO / "fixtures_out"))
 
     p = sub.add_parser("display", help="show fixtures on screen for physical capture")
-    p.add_argument("--ids", default="0-9")
+    p.add_argument("--ids", default="0-9", help="e.g. '0-5' or '0-5,ladder:0-2'")
+    p.add_argument("--family", default="table")
     p.add_argument("--seconds", type=float, default=3.0)
     p.add_argument("--manual", action="store_true", help="advance on keypress (q/Esc quits)")
     p.add_argument("--screen", default="1920x1080")
@@ -59,24 +109,58 @@ def main(argv=None) -> int:
     p = sub.add_parser("validate-dataset")
     p.add_argument("--dataset", default=str(REPO / "datasets"))
 
-    p = sub.add_parser("sim-benchmark", help="SIMULATED stress sweeps (not physical accuracy)")
+    # ---- v1 ----
+    p = sub.add_parser("bench", help="v1 SIMULATED benchmark with error budget (not physical accuracy)")
+    _add_pipeline_args(p, "pipeline,oracle_geometry,reference")
+    p.add_argument("--family", default="table", choices=["table", "ladder"])
+    p.add_argument("--split", choices=["dev", "heldout"], default="dev")
+    p.add_argument("--n", type=int, default=12)
+    p.add_argument("--axes", default="all", help="comma list of sweep axes or 'all' (clean always included)")
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("eval-physical", help="v1 evaluation of an ingested controlled-fixture session")
+    _add_pipeline_args(p, "pipeline,reference")
+    p.add_argument("--session", required=True, help="datasets/physical/<session_id>")
+    p.add_argument("--dataset", default=str(REPO / "datasets"))
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("metrics", help="recompute metrics from a stored run (no inference) as JSON")
+    p.add_argument("run")
+    _add_policy_args(p)
+
+    p = sub.add_parser("report", help="markdown report(s) from stored runs (no inference)")
+    p.add_argument("runs", nargs="+")
+    p.add_argument("--compare", action="store_true")
+    p.add_argument("--out", help="write to this file instead of stdout")
+    _add_policy_args(p)
+
+    p = sub.add_parser("calib-compare", help="compare confidence-calibration methods on a stored run")
+    p.add_argument("run")
+    p.add_argument("--mode", default="pipeline")
+    p.add_argument("--folds", type=int, default=4)
+    p.add_argument("--target", type=float, default=0.99)
+    p.add_argument("--out", help="write markdown here")
+
+    p = sub.add_parser("redecode", help="apply another grammar to stored raw text (no inference)")
+    p.add_argument("run")
+    p.add_argument("--grammar", required=True)
+    p.add_argument("--out", required=True)
+
+    # ---- legacy v0 ----
+    p = sub.add_parser("sim-benchmark", help="LEGACY v0 runner (regenerates v0 goldens)")
     p.add_argument("--engine", required=True)
     p.add_argument("--preproc", default="basic")
     p.add_argument("--split", choices=["dev", "heldout"], default="dev")
     p.add_argument("--n", type=int, default=12)
-    p.add_argument("--axes", default="all", help="comma list of sweep axes or 'all'")
+    p.add_argument("--axes", default="all")
     p.add_argument("--out", required=True)
 
-    p = sub.add_parser("eval-session", help="evaluate one recorded physical session")
+    p = sub.add_parser("eval-session", help="LEGACY v0 physical session evaluation (Testing Hub annotations)")
     p.add_argument("--engine", required=True)
     p.add_argument("--preproc", default="basic")
     p.add_argument("--session", required=True)
     p.add_argument("--dataset", default=str(REPO / "datasets"))
     p.add_argument("--out", required=True)
-
-    p = sub.add_parser("report", help="markdown report(s) from run dirs")
-    p.add_argument("runs", nargs="+")
-    p.add_argument("--compare", action="store_true")
 
     a = ap.parse_args(argv)
 
@@ -85,11 +169,12 @@ def main(argv=None) -> int:
         print(json.dumps(list_devices(), indent=1))
     elif a.cmd == "export-fixtures":
         from .display import export_fixtures
-        print(export_fixtures(_ids(a.ids), Path(a.out)))
+        print(export_fixtures(_items(a.ids, a.family), Path(a.out)))
     elif a.cmd == "display":
         from .display import run_display
         w, h = (int(x) for x in a.screen.split("x"))
-        run_display(_ids(a.ids), a.seconds, (w, h), a.scale, Path(a.log), fullscreen=not a.windowed, manual=a.manual)
+        run_display(_items(a.ids, a.family), a.seconds, (w, h), a.scale, Path(a.log),
+                    fullscreen=not a.windowed, manual=a.manual)
     elif a.cmd == "record-stills":
         from .capture import record_stills
         print(record_stills(a.device, Path(a.out), a.n, a.interval))
@@ -108,6 +193,56 @@ def main(argv=None) -> int:
         r = validate_dataset(Path(a.dataset))
         print(json.dumps(r, indent=1))
         return 0 if r["ok"] else 1
+    elif a.cmd == "bench":
+        from . import degrade as D
+        from . import layout as L
+        from . import samples as S
+        from .pipeline import PipelineConfig, run
+        lo, _ = L.DEV_ID_RANGE if a.split == "dev" else L.HELDOUT_ID_RANGE
+        conds = D.all_conditions()
+        if a.axes != "all":
+            keep = set(a.axes.split(","))
+            conds = [(ax, c) for ax, c in conds if ax in keep or ax == "clean"]
+        cfg = PipelineConfig(engine=a.engine, route=_route(a.route), enhance=a.enhance, grammar=a.grammar,
+                             modes=tuple(a.modes.split(",")))
+        r = run(S.simulated(list(range(lo, lo + a.n)), conds, a.family), cfg, Path(a.out), progress=True)
+        print(r.path)
+    elif a.cmd == "eval-physical":
+        from . import samples as S
+        from .pipeline import PipelineConfig, run
+        cfg = PipelineConfig(engine=a.engine, route=_route(a.route), enhance=a.enhance, grammar=a.grammar,
+                             modes=tuple(a.modes.split(",")))
+        r = run(S.physical(Path(a.session), Path(a.dataset)), cfg, Path(a.out), progress=True)
+        print(r.path)
+    elif a.cmd == "metrics":
+        from .metrics import run_summary
+        from .store import load_run
+        run_ = load_run(Path(a.run))
+        print(json.dumps(run_summary(run_, _policy(a, run_.manifest), a.cluster, a.n_boot), indent=1, default=float))
+    elif a.cmd == "report":
+        from .report import compare_v1, render_v1
+        from .store import load_run
+        runs = [load_run(Path(r)) for r in a.runs]
+        text = compare_v1(runs, a.cluster, a.n_boot) if a.compare else \
+            "\n\n".join(render_v1(r, _policy(a, r.manifest), a.cluster, a.n_boot) for r in runs)
+        if a.out:
+            Path(a.out).write_text(text + "\n")
+            print(a.out)
+        else:
+            print(text)
+    elif a.cmd == "calib-compare":
+        from .calib_methods import compare_run, render
+        from .store import load_run
+        res = compare_run(load_run(Path(a.run)), a.mode, a.folds, a.target)
+        text = render(res)
+        if a.out:
+            Path(a.out).write_text(text + "\n")
+            print(a.out)
+        else:
+            print(text)
+    elif a.cmd == "redecode":
+        from .store import load_run, redecode
+        print(redecode(load_run(Path(a.run)), a.grammar, Path(a.out)))
     elif a.cmd == "sim-benchmark":
         from . import degrade as D
         from . import layout as L
@@ -131,10 +266,6 @@ def main(argv=None) -> int:
         s = run_session_eval(a.engine, Path(a.session), EvalParams(preproc=a.preproc), out, Path(a.dataset))
         (out / "REPORT.md").write_text(run_report(s, f"Physical session: {a.session}"))
         print(out / "REPORT.md")
-    elif a.cmd == "report":
-        from .report import compare, load_summary, run_report
-        sums = [(Path(r).name, load_summary(Path(r))) for r in a.runs]
-        print(compare(sums) if a.compare else "\n\n".join(run_report(s, n) for n, s in sums))
     return 0
 
 

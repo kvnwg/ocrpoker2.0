@@ -1,0 +1,396 @@
+"""Pure metrics over stored predictions (ADR-001 M1). Nothing here runs inference.
+
+Definitions (identical to the v0 harness wherever v0 defined them):
+  scored field      ground truth known and legible
+  missing           decoded prediction empty; includes fields of frames that failed localization
+                    or identification when their ground truth is known
+  rejected          missing, or confidence < reject_thr, or (reject_invalid and grammar-invalid)
+  accepted          not rejected; coverage = share of scored fields accepted
+  confident wrong   accepted, wrong, and confidence >= conf_thr
+  char_acc          1 - total edit distance / total ground-truth characters (floored at 0)
+  complete record   every scored field of the frame exact; frames that failed before
+                    recognition count as failures
+Frames whose ground truth is unknown (physical frames that could not be identified) contribute no
+field rows; they are counted in the frame-level rates and never silently dropped.
+
+Uncertainty: percentile bootstrap that resamples clusters (by default the fixture, since a
+fixture's text is shared by every frame that shows it). Paired differences reuse the same
+resamples for both arms.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+from .confidence import confidence_metrics
+from .ocr.base import levenshtein
+from .store import Run
+
+BOOT_SEED = 20261203
+N_BOOT = 2000
+CI_METRICS = ("exact_match", "char_acc", "complete_record", "missing_rate", "rejection_rate", "coverage",
+              "accepted_exact", "confident_incorrect_rate")
+_STATS = ("rows", "exact", "edit", "gt_len", "missing", "rejected", "accepted", "acc_exact", "conf_wrong",
+          "frames", "record_ok")
+_K = {name: i for i, name in enumerate(_STATS)}
+
+
+@dataclass(frozen=True)
+class Policy:
+    reject_thr: float = 0.5
+    conf_thr: float = 0.8
+    reject_invalid: bool = False
+    conf_key: str = "conf"
+
+    @classmethod
+    def from_manifest(cls, manifest: dict, **overrides) -> "Policy":
+        base = {k: v for k, v in (manifest.get("policy") or {}).items() if k in cls.__dataclass_fields__}
+        return cls(**{**base, **overrides})
+
+
+def cluster_map(frames: list, by: str = "fixture") -> dict:
+    """frame_id -> cluster key. 'fixture' groups every frame showing the same fixture."""
+    out = {}
+    for f in frames:
+        if by == "fixture" and f.get("fixture_id") is not None:
+            out[f["frame_id"]] = f"{f.get('family') or 'table'}:{f['fixture_id']}"
+        elif by == "session" and f.get("session_id"):
+            out[f["frame_id"]] = f"session:{f['session_id']}"
+        else:
+            out[f["frame_id"]] = f"frame:{f['frame_id']}"
+    return out
+
+
+def score(preds: list, policy: Policy, clusters: dict | None = None) -> list:
+    out = []
+    clusters = clusters or {}
+    for r in preds:
+        gt = r.get("gt")
+        scored = gt is not None and bool(r.get("legible", True))
+        pred = r.get("pred") or ""
+        c = r.get(policy.conf_key)
+        conf = float(c) if c is not None else 0.0
+        missing = pred == ""
+        rejected = missing or conf < policy.reject_thr or (policy.reject_invalid and r.get("valid") is False)
+        exact = scored and pred == gt
+        ms = r.get("ms") or {}
+        crop_ms = None
+        if not r.get("cached") and ms.get("recognize") is not None:
+            crop_ms = ms["recognize"] + (ms.get("enhance") or 0.0)
+        out.append({
+            "frame_id": r["frame_id"], "mode": r.get("mode", "pipeline"), "field": r["field"], "kind": r["kind"],
+            "group": r.get("group", r["field"]), "condition": r.get("condition"), "axis": r.get("axis"),
+            "stage": r.get("stage", "ok"), "engine": r.get("engine"),
+            "cluster": clusters.get(r["frame_id"], f"frame:{r['frame_id']}"),
+            "scored": scored, "gt": gt, "pred": pred, "gt_len": len(gt) if scored else 0,
+            "edit": levenshtein(pred, gt) if scored else 0, "exact": exact, "missing": missing,
+            "rejected": rejected, "accepted": not rejected,
+            "confident_wrong": (not rejected) and scored and (not exact) and conf >= policy.conf_thr,
+            "conf": conf, "valid": r.get("valid"), "crop_ms": crop_ms,
+        })
+    return out
+
+
+def _mean(xs) -> float:
+    return float(np.mean(xs)) if len(xs) else float("nan")
+
+
+def _pct(v, q) -> float:
+    return float(np.percentile(v, q)) if len(v) else float("nan")
+
+
+def record_ok(frames: list, srows: list) -> dict:
+    by_frame: dict = {}
+    for r in srows:
+        if r["scored"]:
+            by_frame.setdefault(r["frame_id"], []).append(r["exact"])
+    return {f["frame_id"]: bool(f.get("stage") == "ok" and by_frame.get(f["frame_id"])
+                                and all(by_frame[f["frame_id"]])) for f in frames}
+
+
+def summarize(frames: list, srows: list) -> dict:
+    if not frames:
+        return {}
+    rows = [r for r in srows if r["scored"]]
+    rec = record_ok(frames, srows)
+    with_truth = {r["frame_id"] for r in rows}
+    gt_len = sum(r["gt_len"] for r in rows)
+    edit = sum(r["edit"] for r in rows)
+    acc = [r for r in rows if r["accepted"]]
+    crop = [r["crop_ms"] for r in rows if r["stage"] in ("ok", "ocr_error") and r["crop_ms"] is not None]
+    fms = [f["ms"]["frame"] for f in frames if (f.get("ms") or {}).get("frame") is not None]
+    by_kind = {}
+    for kind in sorted({r["kind"] for r in rows}):
+        sub = [r for r in rows if r["kind"] == kind]
+        by_kind[kind] = {
+            "n": len(sub),
+            "char_acc": max(0.0, 1 - sum(r["edit"] for r in sub) / max(1, sum(r["gt_len"] for r in sub))),
+            "exact": _mean([r["exact"] for r in sub]),
+        }
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault((r["frame_id"], r["group"]), []).append(r["exact"])
+    rejection = _mean([r["rejected"] for r in rows])
+    return {
+        "n_frames": len(frames),
+        "n_fields": len(rows),
+        "n_frames_without_truth": sum(1 for f in frames if f["frame_id"] not in with_truth),
+        "char_acc": max(0.0, 1 - edit / max(1, gt_len)),
+        "cer": edit / max(1, gt_len),
+        "exact_match": _mean([r["exact"] for r in rows]),
+        "complete_record": _mean([rec[f["frame_id"]] for f in frames]),
+        "group_record": _mean([all(v) for v in groups.values()]),
+        "missing_rate": _mean([r["missing"] for r in rows]),
+        "rejection_rate": rejection,
+        "coverage": 1.0 - rejection,
+        "accepted_exact": _mean([r["exact"] for r in acc]),
+        "confident_incorrect_rate": _mean([r["confident_wrong"] for r in rows]),
+        "localize_fail_rate": _mean([f.get("stage") == "localize_fail" for f in frames]),
+        "id_fail_rate": _mean([f.get("stage") == "id_fail" for f in frames]),
+        "ocr_error_rate": _mean([r["stage"] == "ocr_error" for r in rows]),
+        "crop_ms": {"p50": _pct(crop, 50), "p95": _pct(crop, 95), "p99": _pct(crop, 99)},
+        "frame_ms": {"p50": _pct(fms, 50), "p95": _pct(fms, 95), "p99": _pct(fms, 99)},
+        "by_kind": by_kind,
+    }
+
+
+# ---------------- uncertainty ----------------
+
+def _stats_matrix(frames: list, srows: list, clusters: dict, keys: list | None = None):
+    rec = record_ok(frames, srows)
+    names = keys if keys is not None else sorted({clusters.get(f["frame_id"], f"frame:{f['frame_id']}") for f in frames})
+    idx = {c: i for i, c in enumerate(names)}
+    S = np.zeros((len(names), len(_STATS)))
+    for r in srows:
+        i = idx.get(r["cluster"])
+        if i is None or not r["scored"]:
+            continue
+        S[i, _K["rows"]] += 1
+        S[i, _K["exact"]] += r["exact"]
+        S[i, _K["edit"]] += r["edit"]
+        S[i, _K["gt_len"]] += r["gt_len"]
+        S[i, _K["missing"]] += r["missing"]
+        S[i, _K["rejected"]] += r["rejected"]
+        S[i, _K["accepted"]] += r["accepted"]
+        S[i, _K["acc_exact"]] += r["accepted"] and r["exact"]
+        S[i, _K["conf_wrong"]] += r["confident_wrong"]
+    for f in frames:
+        i = idx.get(clusters.get(f["frame_id"], f"frame:{f['frame_id']}"))
+        if i is None:
+            continue
+        S[i, _K["frames"]] += 1
+        S[i, _K["record_ok"]] += rec[f["frame_id"]]
+    return names, S
+
+
+def _from_totals(T: np.ndarray) -> dict:
+    t = {k: T[..., i] for k, i in _K.items()}
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rej = t["rejected"] / t["rows"]
+        return {
+            "exact_match": t["exact"] / t["rows"],
+            "char_acc": np.maximum(0.0, 1 - t["edit"] / np.maximum(1, t["gt_len"])),
+            "complete_record": t["record_ok"] / t["frames"],
+            "missing_rate": t["missing"] / t["rows"],
+            "rejection_rate": rej,
+            "coverage": 1 - rej,
+            "accepted_exact": t["acc_exact"] / t["accepted"],
+            "confident_incorrect_rate": t["conf_wrong"] / t["rows"],
+        }
+
+
+def _weights(n: int, n_boot: int, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    return rng.multinomial(n, np.full(n, 1.0 / n), size=n_boot).astype(float)
+
+
+def bootstrap_ci(frames: list, srows: list, clusters: dict, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
+                 level: float = 0.95) -> dict:
+    names, S = _stats_matrix(frames, srows, clusters)
+    out: dict = {"n_clusters": len(names), "level": level, "n_boot": n_boot}
+    if len(names) < 2:
+        return {**out, **{m: [float("nan"), float("nan")] for m in CI_METRICS}}
+    boot = _from_totals(_weights(len(names), n_boot, seed) @ S)
+    lo, hi = 50 * (1 - level), 50 * (1 + level)
+    for m in CI_METRICS:
+        v = boot[m]
+        out[m] = [float(np.nanpercentile(v, lo)), float(np.nanpercentile(v, hi))] if np.isfinite(v).any() \
+            else [float("nan"), float("nan")]
+    return out
+
+
+def paired_diff(frames_a: list, srows_a: list, frames_b: list, srows_b: list, clusters: dict,
+                metric: str = "exact_match", n_boot: int = N_BOOT, seed: int = BOOT_SEED, level: float = 0.95) -> dict:
+    """metric(a) - metric(b) over clusters present in both, with a paired cluster bootstrap."""
+    ca = {clusters.get(f["frame_id"]) for f in frames_a}
+    cb = {clusters.get(f["frame_id"]) for f in frames_b}
+    names = sorted(c for c in ca & cb if c is not None)
+    if not names:
+        return {"diff": float("nan"), "ci": [float("nan"), float("nan")], "n_clusters": 0}
+    _, A = _stats_matrix(frames_a, srows_a, clusters, names)
+    _, B = _stats_matrix(frames_b, srows_b, clusters, names)
+    point = float(_from_totals(A.sum(0))[metric] - _from_totals(B.sum(0))[metric])
+    if len(names) < 2:
+        return {"diff": point, "ci": [float("nan"), float("nan")], "n_clusters": len(names)}
+    W = _weights(len(names), n_boot, seed)
+    d = _from_totals(W @ A)[metric] - _from_totals(W @ B)[metric]
+    lo, hi = 50 * (1 - level), 50 * (1 + level)
+    return {"diff": point, "ci": [float(np.nanpercentile(d, lo)), float(np.nanpercentile(d, hi))],
+            "n_clusters": len(names)}
+
+
+# ---------------- slices ----------------
+
+def by_condition(frames: list, srows: list, clusters: dict | None = None, n_boot: int = N_BOOT,
+                 seed: int = BOOT_SEED) -> dict:
+    order: list = []
+    for f in frames:
+        if f.get("condition") not in order:
+            order.append(f.get("condition"))
+    rows_by: dict = {}
+    for r in srows:
+        rows_by.setdefault(r["condition"], []).append(r)
+    out = {}
+    for cond in order:
+        fr = [f for f in frames if f.get("condition") == cond]
+        sr = rows_by.get(cond, [])
+        s = summarize(fr, sr)
+        s["axis"] = fr[0].get("axis")
+        q = [f["quality"] for f in fr if f.get("quality")]
+        if q:
+            s["quality_mean"] = {k: float(np.nanmean([x[k] for x in q if k in x])) for k in q[0]}
+        g = [f["localize"]["geometry"] for f in fr if (f.get("localize") or {}).get("geometry")]
+        if g:
+            s["geometry_mean"] = {k: float(np.mean([x[k] for x in g])) for k in g[0]}
+        sizes = by_field_size(sr)
+        if sizes:
+            s["by_text_size"] = sizes
+            s["smallest_reliable_size"] = smallest_reliable_size(sizes)
+        if clusters is not None:
+            s["ci"] = bootstrap_ci(fr, sr, clusters, n_boot, seed)
+        out[cond] = s
+    return out
+
+
+def by_field_size(srows: list) -> dict:
+    """Exact match per ladder text size (fields named like 'L17_amount')."""
+    from .layout import ladder_size
+    out: dict = {}
+    for r in srows:
+        size = ladder_size(r["field"]) if r["scored"] else None
+        if size is None:
+            continue
+        d = out.setdefault(size, {"n": 0, "exact": 0, "missing": 0})
+        d["n"] += 1
+        d["exact"] += r["exact"]
+        d["missing"] += r["missing"]
+    return {s: {"n": d["n"], "k": d["exact"], "exact": d["exact"] / d["n"], "missing": d["missing"] / d["n"]}
+            for s, d in sorted(out.items())}
+
+
+def smallest_reliable_size(sizes: dict, thr: float = 0.95) -> int | None:
+    """Smallest ladder size that is read with exact match >= thr, with every larger size also >= thr."""
+    best = None
+    for size in sorted(sizes, reverse=True):
+        if sizes[size]["exact"] >= thr:
+            best = size
+        else:
+            break
+    return best
+
+
+def smallest_camera_ok_size(pipe_sizes: dict, ref_sizes: dict, tol: float = 0.10) -> int | None:
+    """Smallest ladder size where the full pipeline stays within `tol` of the digital reference at
+    that size and every larger size: below it, the camera (not the recognizer) is the limit."""
+    best = None
+    for size in sorted(pipe_sizes, reverse=True):
+        if size not in ref_sizes:
+            break
+        if pipe_sizes[size]["exact"] >= ref_sizes[size]["exact"] - tol:
+            best = size
+        else:
+            break
+    return best
+
+
+# ---------------- error budget ----------------
+
+BUDGET_PAIRS = (("camera", "reference", "oracle_geometry"),
+                ("localization_identification", "oracle_geometry", "pipeline"),
+                ("camera_plus_localization", "reference", "pipeline"))
+
+
+def _mode_rows(run: Run, mode: str, policy: Policy, cluster_by: str):
+    fr, pr = run.select(mode)
+    cl = cluster_map(fr, cluster_by)
+    return fr, score(pr, policy, cl), cl
+
+
+def _budget_data(run: Run, policy: Policy, cluster_by: str) -> dict:
+    present = [m for m in ("reference", "oracle_geometry", "pipeline") if m in run.modes()]
+    return {m: _mode_rows(run, m, policy, cluster_by) for m in present}
+
+
+def error_budget(run: Run, policy: Policy | None = None, cluster_by: str = "fixture", n_boot: int = N_BOOT,
+                 seed: int = BOOT_SEED, condition: str | None = None, _data: dict | None = None) -> dict:
+    """Where accuracy is lost: digital reference -> camera with true geometry -> full pipeline.
+    Each loss is a paired difference with a cluster-bootstrap interval."""
+    policy = policy or Policy.from_manifest(run.manifest)
+    data = _data if _data is not None else _budget_data(run, policy, cluster_by)
+    if len(data) < 2:
+        return {}
+    if condition is not None:
+        data = {m: ([f for f in fr if f.get("condition") == condition],
+                    [r for r in sr if r["condition"] == condition], cl) for m, (fr, sr, cl) in data.items()}
+    clusters: dict = {}
+    for _, _, cl in data.values():
+        clusters.update(cl)
+    out: dict = {"modes": {}, "losses": {}}
+    for m, (fr, sr, _) in data.items():
+        s = summarize(fr, sr)
+        out["modes"][m] = {"exact_match": s.get("exact_match"), "complete_record": s.get("complete_record"),
+                           "ci": bootstrap_ci(fr, sr, clusters, n_boot, seed)}
+    for name, a, b in BUDGET_PAIRS:
+        if a in data and b in data:
+            if name == "camera_plus_localization" and "oracle_geometry" in data:
+                continue
+            fa, sa, _ = data[a]
+            fb, sb, _ = data[b]
+            out["losses"][name] = {m: paired_diff(fa, sa, fb, sb, clusters, m, n_boot, seed)
+                                   for m in ("exact_match", "complete_record")}
+    return out
+
+
+# ---------------- whole-run summary ----------------
+
+def run_summary(run: Run, policy: Policy | None = None, cluster_by: str = "fixture", n_boot: int = N_BOOT,
+                seed: int = BOOT_SEED, per_condition_budget: bool = True) -> dict:
+    policy = policy or Policy.from_manifest(run.manifest)
+    out = {"label": run.label, "source": run.source, "schema_version": run.schema, "policy": asdict(policy),
+           "cluster_by": cluster_by, "pipeline": run.manifest.get("pipeline"), "engines": run.manifest.get("engines"),
+           "env": run.manifest.get("env"), "resources": run.manifest.get("resources"),
+           "samples": run.manifest.get("samples"), "disclaimer": run.manifest.get("disclaimer"), "modes": {}}
+    for m in run.modes():
+        fr, sr, cl = _mode_rows(run, m, policy, cluster_by)
+        entry = {"overall": summarize(fr, sr), "ci": bootstrap_ci(fr, sr, cl, n_boot, seed),
+                 "by_condition": by_condition(fr, sr, cl, n_boot, seed),
+                 "confidence": confidence_metrics([r for r in sr if r["scored"]])}
+        sizes = by_field_size(sr)
+        if sizes:
+            entry["by_text_size"] = sizes
+        out["modes"][m] = entry
+    ref = out["modes"].get("reference", {}).get("by_condition", {})
+    for mode in ("pipeline", "oracle_geometry"):
+        for cond, c in out["modes"].get(mode, {}).get("by_condition", {}).items():
+            if c.get("by_text_size") and (ref.get(cond) or {}).get("by_text_size"):
+                c["smallest_camera_ok_size"] = smallest_camera_ok_size(c["by_text_size"], ref[cond]["by_text_size"])
+    data = _budget_data(run, policy, cluster_by)
+    budget = error_budget(run, policy, cluster_by, n_boot, seed, _data=data)
+    if budget:
+        out["error_budget"] = budget
+        if per_condition_budget:
+            conds = [c for c in out["modes"][run.modes()[0]]["by_condition"]]
+            out["error_budget_by_condition"] = {c: error_budget(run, policy, cluster_by, n_boot, seed, condition=c,
+                                                                _data=data) for c in conds}
+    return out

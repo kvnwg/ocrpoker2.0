@@ -63,3 +63,168 @@ def compare(summaries: list[tuple[str, dict]]) -> str:
 
 def load_summary(run_dir: Path) -> dict:
     return json.loads((Path(run_dir) / "summary.json").read_text())
+
+
+# ======================= v1 reports (over stored predictions) =======================
+
+def _p(v, nd=1):
+    return "n/a" if v is None or v != v else f"{100 * v:.{nd}f}%"
+
+
+def _ci(pair, nd=1):
+    if not pair or pair[0] != pair[0]:
+        return ""
+    return f" [{100 * pair[0]:.{nd}f}, {100 * pair[1]:.{nd}f}]"
+
+
+def _pts(d):
+    if not d or d.get("diff") is None or d["diff"] != d["diff"]:
+        return "n/a"
+    lo, hi = d["ci"]
+    ci = "" if lo != lo else f" [{100 * lo:+.1f}, {100 * hi:+.1f}]"
+    return f"{100 * d['diff']:+.1f}{ci}"
+
+
+def _ms(v):
+    return "n/a" if v is None or v != v else f"{v:.0f}"
+
+
+SOURCE_BANNER = {
+    "simulated": "**SIMULATED RESULTS. Not physical-camera accuracy and not GGPoker accuracy.**",
+    "physical-controlled-fixture": "**Physical iPhone photos of controlled fixtures. Not GGPoker accuracy.**",
+    "physical-testing-hub": "**Physical photos of the GGPoker Testing Hub (RA-2026-001), offline evaluation.**",
+}
+MODE_LABEL = {"pipeline": "full pipeline", "oracle_geometry": "camera, true geometry", "reference": "digital reference"}
+
+
+def render_v1(run, policy=None, cluster_by="fixture", n_boot=2000) -> str:
+    from .layout import DEJAVU_CAP_HEIGHT_EM
+    from .metrics import run_summary
+    s = run_summary(run, policy, cluster_by, n_boot)
+    m, env, res = run.manifest, s.get("env") or {}, s.get("resources") or {}
+    pipe = m.get("pipeline", {})
+    engines = s.get("engines") or {}
+    eng_txt = ", ".join(f"`{k}` {v.get('version')}" for k, v in engines.items()) or f"`{pipe.get('engine')}`"
+    first = next(iter(s["modes"].values()))
+    out = [f"# {s['label']}", "", SOURCE_BANNER.get(s["source"], f"Source: {s['source']}"), "",
+           f"- Engines: {eng_txt}; route `{pipe.get('route')}`; enhance `{pipe.get('enhance')}`; "
+           f"grammar `{pipe.get('grammar')}`; localizer `{pipe.get('localizer')}`",
+           f"- Policy: reject below {s['policy']['reject_thr']}, confident-incorrect at {s['policy']['conf_thr']} or "
+           f"above, reject grammar-invalid: {s['policy']['reject_invalid']}",
+           f"- Intervals: 95% percentile bootstrap over {first['ci']['n_clusters']} {cluster_by} clusters "
+           f"({n_boot} resamples). Overlapping intervals mean the difference is not established.",
+           f"- Machine: {env.get('platform')} ({env.get('machine')}), {env.get('cpu_count')} CPUs, "
+           f"{env.get('ram_gb')} GB. Commit `{env.get('git_commit')}` dirty={env.get('git_dirty')}",
+           "", "## Accuracy by mode", "",
+           "| mode | frames | fields | exact match | char acc | complete record | missing | coverage | accepted exact | conf. incorrect |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    for mode, e in s["modes"].items():
+        o, c = e["overall"], e["ci"]
+        out.append(f"| {MODE_LABEL.get(mode, mode)} | {o['n_frames']} | {o['n_fields']} | "
+                   f"{_p(o['exact_match'])}{_ci(c['exact_match'])} | {_p(o['char_acc'])} | "
+                   f"{_p(o['complete_record'])}{_ci(c['complete_record'])} | {_p(o['missing_rate'])} | "
+                   f"{_p(o['coverage'])} | {_p(o['accepted_exact'])} | {_p(o['confident_incorrect_rate'], 2)} |")
+    b = s.get("error_budget")
+    if b:
+        out += ["", "## Error budget (percentage points, paired bootstrap)", "",
+                "| loss | exact match | complete record |", "|---|---|---|"]
+        names = {"camera": "camera (reference to true-geometry camera frame)",
+                 "localization_identification": "localization and identification (true to estimated geometry)",
+                 "camera_plus_localization": "camera plus localization (reference to full pipeline)"}
+        for k, v in b["losses"].items():
+            out.append(f"| {names.get(k, k)} | {_pts(v['exact_match'])} | {_pts(v['complete_record'])} |")
+    pm = s["modes"].get("pipeline") or first
+    bbc = s.get("error_budget_by_condition") or {}
+    out += ["", "## By condition", "",
+            "| axis | condition | exact, full pipeline | true geometry | reference | camera loss | loc+id loss | missing | conf. wrong | localize fail |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+    for cond, c in pm["by_condition"].items():
+        bm = (bbc.get(cond) or {}).get("modes", {})
+        bl = (bbc.get(cond) or {}).get("losses", {})
+        og = bm.get("oracle_geometry", {}).get("exact_match")
+        rf = bm.get("reference", {}).get("exact_match")
+        out.append(f"| {c.get('axis', '')} | {cond} | {_p(c['exact_match'])}{_ci(c['ci']['exact_match'])} | {_p(og)} | "
+                   f"{_p(rf)} | {_pts(bl.get('camera', {}).get('exact_match'))} | "
+                   f"{_pts(bl.get('localization_identification', {}).get('exact_match'))} | {_p(c['missing_rate'])} | "
+                   f"{_p(c['confident_incorrect_rate'])} | {_p(c['localize_fail_rate'])} |")
+    out += ["", "## By field kind", "", "| mode | kind | n | exact | char acc |", "|---|---|---|---|---|"]
+    for mode, e in s["modes"].items():
+        for k, v in e["overall"]["by_kind"].items():
+            out.append(f"| {MODE_LABEL.get(mode, mode)} | {k} | {v['n']} | {_p(v['exact'])} | {_p(v['char_acc'])} |")
+    if "by_text_size" in pm:
+        refs = (s["modes"].get("reference") or {}).get("by_text_size", {})
+        geo = [f["localize"]["geometry"].get("px_per_canvas_px") for f in run.frames
+               if f["mode"] == "pipeline" and (f.get("localize") or {}).get("geometry")]
+        scale = float(sum(geo) / len(geo)) if geo else None
+        out += ["", "## Text-size ladder (full pipeline)", "",
+                f"Camera px per canonical px (mean over frames): {scale:.3f}" if scale else "",
+                "", "| em size (canonical px) | digit height, camera px | n | exact | missing | reference exact |",
+                "|---|---|---|---|---|---|"]
+        for size, v in pm["by_text_size"].items():
+            cam = f"{size * DEJAVU_CAP_HEIGHT_EM * scale:.1f}" if scale else "n/a"
+            out.append(f"| {size} | {cam} | {v['n']} | {_p(v['exact'])} | {_p(v['missing'])} | "
+                       f"{_p((refs.get(size) or {}).get('exact'))} |")
+    ladder_conds = {c: v for c, v in pm["by_condition"].items() if v.get("by_text_size")}
+    if ladder_conds:
+        sizes_all = sorted({sz for v in ladder_conds.values() for sz in v["by_text_size"]})
+        out += ["", "### Smallest reliable text by condition", "",
+                "Reliable: smallest em size with at least 95% exact match, every larger size also at 95% or more. "
+                "Camera not limiting: smallest em size where the full pipeline stays within 10 points of the digital "
+                "reference at that size and every larger size (recognizer errors that also occur on clean crops do "
+                "not count against the camera). Digit height in camera px = em x 0.729 x camera px per canonical px. "
+                "Cells show correct / total for the full pipeline.", "",
+                "| condition | camera px per canonical px | reliable em | camera not limiting, em | its digit height, camera px | "
+                + " | ".join(f"em {sz}" for sz in sizes_all) + " |",
+                "|---|---|---|---|---|" + "---|" * len(sizes_all)]
+        for cond, v in ladder_conds.items():
+            sc = (v.get("geometry_mean") or {}).get("px_per_canvas_px")
+            best = v.get("smallest_reliable_size")
+            cam = v.get("smallest_camera_ok_size")
+            dh = f"{cam * DEJAVU_CAP_HEIGHT_EM * sc:.1f}" if cam and sc else "n/a"
+            cells = " | ".join((f"{v['by_text_size'][sz]['k']}/{v['by_text_size'][sz]['n']}"
+                                if sz in v["by_text_size"] else "") for sz in sizes_all)
+            out.append(f"| {cond} | {f'{sc:.3f}' if sc else 'n/a'} | {best or 'none'} | "
+                       f"{cam or ('n/a' if 'smallest_camera_ok_size' not in v else 'none')} | {dh} | {cells} |")
+    conf = pm.get("confidence") or {}
+    if conf.get("n_scored"):
+        rc = " ; ".join(f"t={r['thr']}: coverage {_p(r['coverage'])}, accuracy {_p(r['accepted_accuracy'])}"
+                        for r in conf["risk_coverage"])
+        out += ["", "## Confidence (full pipeline, non-missing reads)", "",
+                f"- AUROC (confidence ranks correct above wrong): {conf['auroc_conf_vs_correct']:.3f}; "
+                f"ECE: {conf['ece']:.3f}; mean confidence correct {conf['conf_mean_correct']:.3f} vs wrong "
+                f"{conf['conf_mean_incorrect']:.3f}", f"- Risk-coverage: {rc}"]
+    o = pm["overall"]
+    eng_load = "; ".join(f"{k} load {v.get('load_s', 0):.2f}s +{v.get('load_rss_delta_mb', 0):.0f} MB"
+                         for k, v in engines.items())
+    out += ["", "## Latency and resources (this machine, not the M3)", "",
+            f"- Per crop (enhance + recognize) p50/p95/p99 ms: {_ms(o['crop_ms']['p50'])} / {_ms(o['crop_ms']['p95'])} / "
+            f"{_ms(o['crop_ms']['p99'])}; per frame: {_ms(o['frame_ms']['p50'])} / {_ms(o['frame_ms']['p95'])} / "
+            f"{_ms(o['frame_ms']['p99'])}",
+            f"- Peak RSS (process tree, sampled): {res.get('peak_rss_mb', float('nan')):.0f} MB; largest child: "
+            f"{res.get('peak_child_rss_mb') or float('nan'):.0f} MB; CPU {res.get('cpu_core_equivalents', float('nan')):.2f} "
+            f"core-equivalents; wall {res.get('wall_s', float('nan')):.0f}s; GPU not used",
+            f"- {eng_load}" if eng_load else "",
+            "", f"> {s.get('disclaimer') or ''}"]
+    return "\n".join(x for x in out if x is not None)
+
+
+def compare_v1(runs, cluster_by="fixture", n_boot=2000) -> str:
+    from .metrics import Policy, run_summary
+    lines = ["| run | source | engine | route | enhance | exact, full pipeline | complete record | missing | "
+             "conf. incorrect | AUROC | reference exact | crop p50/p95/p99 ms | peak RSS MB |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in runs:
+        s = run_summary(r, Policy.from_manifest(r.manifest), cluster_by, n_boot, per_condition_budget=False)
+        e = s["modes"].get("pipeline") or next(iter(s["modes"].values()))
+        o, c = e["overall"], e["ci"]
+        ref = (s["modes"].get("reference") or {}).get("overall", {}).get("exact_match")
+        pipe = s.get("pipeline") or {}
+        conf = e.get("confidence") or {}
+        res = s.get("resources") or {}
+        lines.append(f"| {s['label']} | {s['source']} | {pipe.get('engine')} | {pipe.get('route') or ''} | "
+                     f"{pipe.get('enhance')} | {_p(o['exact_match'])}{_ci(c['exact_match'])} | "
+                     f"{_p(o['complete_record'])}{_ci(c['complete_record'])} | {_p(o['missing_rate'])} | "
+                     f"{_p(o['confident_incorrect_rate'], 2)} | {conf.get('auroc_conf_vs_correct', float('nan')):.2f} | "
+                     f"{_p(ref)} | {_ms(o['crop_ms']['p50'])}/{_ms(o['crop_ms']['p95'])}/{_ms(o['crop_ms']['p99'])} | "
+                     f"{res.get('peak_rss_mb', float('nan')):.0f} |")
+    return "\n".join(lines)

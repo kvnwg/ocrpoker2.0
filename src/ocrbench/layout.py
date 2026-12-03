@@ -11,9 +11,12 @@ from dataclasses import dataclass
 
 CANVAS_W, CANVAS_H = 1600, 900
 
-# Fiducials (ArUco), one per corner: TL, TR, BR, BL
+# Fiducials (ArUco), one per corner: TL, TR, BR, BL. Each fixture family has its own four ids,
+# so a camera frame says which family it shows. All families share the canvas, the id strip
+# and the test patches.
 ARUCO_DICT_NAME = "DICT_4X4_50"
-MARKER_IDS = (0, 1, 2, 3)
+FAMILY_MARKERS = {"table": (0, 1, 2, 3), "ladder": (4, 5, 6, 7)}
+MARKER_IDS = FAMILY_MARKERS["table"]
 MARKER_SIZE = 140
 MARKER_MARGIN = 30
 MARKER_QUIET = 20  # white quiet zone around each marker
@@ -66,14 +69,24 @@ class Region:
         return (self.x, self.y, self.w, self.h)
 
 
-def marker_origin(marker_id: int) -> tuple[int, int]:
+def marker_origin(position: int) -> tuple[int, int]:
+    """Top-left corner of the marker at corner position 0..3 (TL, TR, BR, BL).
+    For the table family, marker id and position coincide."""
     m, s = MARKER_MARGIN, MARKER_SIZE
     return {
         0: (m, m),
         1: (CANVAS_W - m - s, m),
         2: (CANVAS_W - m - s, CANVAS_H - m - s),
         3: (m, CANVAS_H - m - s),
-    }[marker_id]
+    }[position]
+
+
+def marker_position(marker_id: int) -> tuple[str, int] | None:
+    """(family, corner position) of an ArUco id, or None if no family uses it."""
+    for fam, ids in FAMILY_MARKERS.items():
+        if marker_id in ids:
+            return fam, ids.index(marker_id)
+    return None
 
 
 def build_regions() -> list[Region]:
@@ -94,3 +107,55 @@ REGIONS: list[Region] = build_regions()
 # Fields scored by OCR engines. Suit is rendered and labelled but NOT scored: no suit
 # recogniser is implemented yet (see LIMITATIONS.md).
 SCORED_REGIONS: list[Region] = [r for r in REGIONS if r.kind != "suit"]
+
+# ---------------- small-text ladder family ----------------
+# Rows of amounts and names at increasing DejaVu Sans em sizes (canonical px, about x1.2 steps).
+# Measures the smallest text an engine reads at a given distance, angle and light.
+LADDER_SIZES = (8, 10, 12, 14, 17, 20, 24, 29, 35, 42)
+LADDER_X, LADDER_Y0, LADDER_ROW_GAP, LADDER_COL_GAP = 230, 112, 10, 40
+DEJAVU_CAP_HEIGHT_EM = 0.729   # digit/cap height of DejaVu Sans as a fraction of the em size
+
+
+def ladder_row_height(size: int) -> int:
+    return round(size * 1.6) + 6
+
+
+def ladder_amount_w(size: int) -> int:
+    return round(size * 7) + 24
+
+
+def ladder_name_w(size: int) -> int:
+    return round(size * 10.5) + 24
+
+
+def build_ladder_regions() -> list[Region]:
+    regs: list[Region] = []
+    y = LADDER_Y0
+    for s in LADDER_SIZES:
+        h, aw, nw = ladder_row_height(s), ladder_amount_w(s), ladder_name_w(s)
+        regs.append(Region(f"L{s:02d}_amount", "amount", LADDER_X, y, aw, h, f"size{s:02d}"))
+        regs.append(Region(f"L{s:02d}_name", "name", LADDER_X + aw + LADDER_COL_GAP, y, nw, h, f"size{s:02d}"))
+        y += h + LADDER_ROW_GAP
+    return regs
+
+
+LADDER_REGIONS: list[Region] = build_ladder_regions()
+_FAMILY_REGIONS = {"table": REGIONS, "ladder": LADDER_REGIONS}
+
+
+def regions(family: str = "table") -> list[Region]:
+    return _FAMILY_REGIONS[family]
+
+
+def scored_regions(family: str = "table") -> list[Region]:
+    return SCORED_REGIONS if family == "table" else [r for r in _FAMILY_REGIONS[family] if r.kind != "suit"]
+
+
+def ladder_size(region_name: str) -> int | None:
+    """Em size encoded in a ladder field name such as 'L17_amount'."""
+    if region_name.startswith("L") and "_" in region_name:
+        try:
+            return int(region_name[1:region_name.index("_")])
+        except ValueError:
+            return None
+    return None

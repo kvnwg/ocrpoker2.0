@@ -48,6 +48,8 @@ def _homography(w: int, h: int, d: Degradation, rng: random.Random) -> np.ndarra
     for x, y in src:
         P = R @ np.array([(x - w / 2) * d.scale, (y - h / 2) * d.scale, 0.0])
         Z = P[2] + f
+        # The `* 0` term is inert but consumes one rng draw per corner. Removing it would change
+        # every simulated frame and break reproduction of the v0 goldens, so it stays.
         pts.append([f * P[0] / Z + d.out_w / 2 + rng.uniform(-15, 15) * 0 , f * P[1] / Z + d.out_h / 2])
     dx, dy = rng.uniform(-20, 20), rng.uniform(-20, 20)
     dst = np.array(pts, np.float32) + np.array([dx, dy], np.float32)
@@ -56,6 +58,11 @@ def _homography(w: int, h: int, d: Degradation, rng: random.Random) -> np.ndarra
 
 def apply(fixture_bgr: np.ndarray, d: Degradation, seed: int = 0) -> np.ndarray:
     """Return a simulated camera frame (BGR uint8, out_h x out_w)."""
+    return apply_with_geometry(fixture_bgr, d, seed)[0]
+
+
+def apply_with_geometry(fixture_bgr: np.ndarray, d: Degradation, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Simulated camera frame plus the true homography fixture -> frame (the geometry oracle)."""
     rng = random.Random(seed)
     nrng = np.random.default_rng(seed)
     h, w = fixture_bgr.shape[:2]
@@ -95,7 +102,7 @@ def apply(fixture_bgr: np.ndarray, d: Degradation, seed: int = 0) -> np.ndarray:
     if d.jpeg_quality > 0:
         ok, buf = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, int(d.jpeg_quality)])
         out = cv2.imdecode(buf, cv2.IMREAD_COLOR)
-    return out
+    return out, H
 
 
 # Single-axis sweeps. Level 0 is always the clean reference.

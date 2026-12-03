@@ -4,3 +4,11 @@ __pycache__/
 .venv/
 sessions/
 *.egg-info/
+
+# Raw photos and videos stay out of git (size, and Testing Hub material is confidential).
+# index.jsonl checksums make any off-git copy verifiable.
+datasets/physical/*/images/
+datasets/physical/*/videos/
+fixtures_out/
+results/repro/
+results/runs/*.log

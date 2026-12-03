@@ -17,7 +17,9 @@ _WL = {
 
 
 class TesseractEngine(OCREngine):
+    """Plain Tesseract LSTM, single text line, no engine-specific hints (the fair baseline)."""
     name = "tesseract"
+    use_whitelist = False
 
     def available(self):
         cmd = os.environ.get("TESSERACT_CMD") or shutil.which("tesseract")
@@ -38,7 +40,9 @@ class TesseractEngine(OCREngine):
 
     def recognize(self, crop_bgr, kind):
         import pytesseract
-        cfg = f"--oem 1 --psm 7 -c tessedit_char_whitelist={_WL.get(kind, _WL['name'])}"
+        cfg = "--oem 1 --psm 7"
+        if self.use_whitelist:
+            cfg += f" -c tessedit_char_whitelist={_WL.get(kind, _WL['name'])}"
         d = pytesseract.image_to_data(crop_bgr, config=cfg, output_type=pytesseract.Output.DICT)
         words, confs = [], []
         for t, c in zip(d["text"], d["conf"]):
@@ -48,6 +52,13 @@ class TesseractEngine(OCREngine):
         if not words:
             return "", 0.0
         return "".join(words), float(np.mean(confs))
+
+
+class TesseractWLEngine(TesseractEngine):
+    """Tesseract with per-kind character whitelists (the v0 behaviour). An engine-specific hint,
+    so it is reported as its own variant, never as the default comparison."""
+    name = "tesseract+wl"
+    use_whitelist = True
 
 
 class RapidOCREngine(OCREngine):
@@ -140,20 +151,34 @@ class AppleVisionEngine(OCREngine):
         return f"macOS {platform.mac_ver()[0]}"
 
     def recognize(self, crop_bgr, kind):
+        import contextlib
+
         import Vision
         from Foundation import NSData
-        ok, png = cv2.imencode(".png", crop_bgr)
-        data = NSData.dataWithBytes_length_(png.tobytes(), len(png))
-        handler = Vision.VNImageRequestHandler.alloc().initWithData_options_(data, None)
-        req = Vision.VNRecognizeTextRequest.alloc().init()
-        req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelAccurate)
-        req.setUsesLanguageCorrection_(False)
-        handler.performRequests_error_([req], None)
-        texts, confs = [], []
-        for obs in req.results() or []:
-            cand = obs.topCandidates_(1)[0]
-            texts.append(str(cand.string()))
-            confs.append(float(cand.confidence()))
-        if not texts:
+        try:  # fresh autorelease pool per crop, so memory does not grow over long runs
+            import objc
+            pool = objc.autorelease_pool()
+        except Exception:  # noqa: BLE001
+            pool = contextlib.nullcontext()
+        with pool:
+            ok, png = cv2.imencode(".png", crop_bgr)
+            if not ok:
+                return "", 0.0
+            buf = png.tobytes()
+            data = NSData.dataWithBytes_length_(buf, len(buf))
+            handler = Vision.VNImageRequestHandler.alloc().initWithData_options_(data, None)
+            req = Vision.VNRecognizeTextRequest.alloc().init()
+            req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelAccurate)
+            req.setUsesLanguageCorrection_(False)
+            handler.performRequests_error_([req], None)
+            found = []
+            for obs in req.results() or []:
+                cands = obs.topCandidates_(1)
+                if not cands:
+                    continue
+                cand = cands[0]
+                found.append((float(obs.boundingBox().origin.x), str(cand.string()), float(cand.confidence())))
+        if not found:
             return "", 0.0
-        return "".join(texts), float(np.mean(confs))
+        found.sort(key=lambda t: t[0])   # left to right; Vision does not guarantee order
+        return "".join(t[1] for t in found), float(np.mean([t[2] for t in found]))

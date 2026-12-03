@@ -1,0 +1,18 @@
+{
+ "render": {
+  "0": "d18b486734e8b0c3",
+  "7": "e76b1509b65078cc",
+  "1000": "cc4eb0dc71449d92",
+  "2047": "02b3e7e780f12f0a"
+ },
+ "degrade": {
+  "tilt30_seed5_fid7": "3dc6afc6f0a49d50",
+  "glare1_seed9_fid3": "0eb79a53c02cde71",
+  "moire1_jpeg30_seed2_fid11": "cdee0addbdfb8fd4"
+ },
+ "env": {
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "pillow": "13.0.0"
+ }
+}

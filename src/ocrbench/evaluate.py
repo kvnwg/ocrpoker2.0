@@ -1,16 +1,10 @@
-"""Evaluation: calibration -> canonical crops -> OCR -> scored metrics.
+"""LEGACY v0 runner (frozen behaviour, tag v0-freeze). Superseded by pipeline.py (ADR-001 M2).
 
-Recognition (ocr/), calibration (calibration.py), degradation (degrade.py) and quality
-(quality.py) are independent modules; this file only orchestrates and scores.
+Kept so the v0 goldens can be regenerated and compared. New work uses the v1 pipeline.
 """
 from __future__ import annotations
 
-import hashlib
 import json
-import os
-import platform
-import subprocess
-import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -25,6 +19,12 @@ from . import fixtures as F
 from . import layout as L
 from . import quality as Q
 from .ocr import PREPROCESSORS, get_engine, levenshtein, normalize
+from .runtime import MemoryMeter, config_hash, env_info
+from .runtime import child_peak_mb as _child_peak_mb
+from .runtime import log_heldout as _log_heldout
+
+# v0 'tesseract' always ran with per-kind character whitelists; v1 names that variant explicitly.
+LEGACY_ENGINE_ALIASES = {"tesseract": "tesseract+wl"}
 
 SOURCES = ("simulated", "physical-controlled-fixture", "physical-testing-hub")
 
@@ -34,48 +34,6 @@ class EvalParams:
     preproc: str = "basic"
     reject_thr: float = 0.5   # confidence below this (or empty output) counts as rejected
     conf_thr: float = 0.8     # accepted + wrong + confidence >= this counts as confident-incorrect
-
-
-class MemoryMeter:
-    """Samples process RSS in a background thread (cross-platform via psutil)."""
-
-    def __init__(self, interval: float = 0.01):
-        self.proc = psutil.Process()
-        self.interval = interval
-        self.peak = 0
-        self._stop = threading.Event()
-        self._t = threading.Thread(target=self._run, daemon=True)
-
-    def _tree_rss(self) -> int:
-        total = self.proc.memory_info().rss
-        try:
-            for ch in self.proc.children(recursive=True):  # e.g. the tesseract subprocess
-                try:
-                    total += ch.memory_info().rss
-                except psutil.Error:
-                    pass
-        except psutil.Error:
-            pass
-        return total
-
-    def _run(self):
-        while not self._stop.is_set():
-            self.peak = max(self.peak, self._tree_rss())
-            time.sleep(self.interval)
-
-    def __enter__(self):
-        self.peak = self._tree_rss()
-        self._t.start()
-        return self
-
-    def __exit__(self, *a):
-        self._stop.set()
-        self._t.join()
-        self.peak = max(self.peak, self._tree_rss())
-
-    @property
-    def peak_mb(self) -> float:
-        return self.peak / 1e6
 
 
 def _fail_rows(fid_hint, meta, stage, ids=None):
@@ -147,17 +105,6 @@ def evaluate_frame(frame: np.ndarray, engine, params: EvalParams, meta: dict, hi
     return frow, rows
 
 
-def _child_peak_mb() -> float | None:
-    """Largest single child-process RSS (POSIX rusage). Catches short-lived subprocesses
-    (e.g. tesseract) that the sampler can miss. Cumulative over the process lifetime."""
-    try:
-        import resource
-        kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-        return kb / (1e6 if platform.system() == "Darwin" else 1e3)
-    except Exception:  # noqa: BLE001 - resource unavailable on Windows
-        return None
-
-
 def _pct(v, q):
     return float(np.percentile(v, q)) if len(v) else float("nan")
 
@@ -203,38 +150,10 @@ def summarize(frames: list[dict], fields: list[dict]) -> dict:
     }
 
 
-def env_info(engine=None) -> dict:
-    def sh(cmd):
-        try:
-            return subprocess.check_output(cmd, cwd=Path(__file__).parent, stderr=subprocess.DEVNULL, text=True).strip()
-        except Exception:  # noqa: BLE001
-            return None
-    return {
-        "python": platform.python_version(), "platform": platform.platform(), "machine": platform.machine(),
-        "cpu_count": os.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 1e9, 1),
-        "opencv": cv2.__version__, "numpy": np.__version__,
-        "engine": getattr(engine, "name", None), "engine_version": engine.version() if engine else None,
-        "git_commit": sh(["git", "rev-parse", "HEAD"]), "git_dirty": bool(sh(["git", "status", "--porcelain"])),
-        "gpu": "not used / not measured",
-    }
-
-
-def config_hash(cfg: dict) -> str:
-    return hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()[:12]
-
-
-def _log_heldout(repo_results: Path, record: dict) -> int:
-    log = repo_results / "heldout_log.jsonl"
-    prior = sum(1 for _ in log.open()) if log.exists() else 0
-    with log.open("a") as fh:
-        fh.write(json.dumps(record) + "\n")
-    return prior
-
-
 def run_sim_benchmark(engine_name: str, fids: list[int], conditions: list[tuple[str, D.Degradation]],
                       params: EvalParams, out_dir: Path, results_root: Path) -> dict:
     """SIMULATED benchmark. Output is labelled so and must not be cited as physical accuracy."""
-    engine = get_engine(engine_name)
+    engine = get_engine(LEGACY_ENGINE_ALIASES.get(engine_name, engine_name))
     ok, msg = engine.available()
     if not ok:
         raise RuntimeError(f"{engine_name} unavailable: {msg}")

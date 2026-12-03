@@ -1,8 +1,9 @@
 from .base import PREPROCESSORS, OCREngine, levenshtein, normalize
-from .engines import AppleVisionEngine, PaddleOCREngine, RapidOCREngine, RapidOCRRecEngine, TesseractEngine
+from .engines import AppleVisionEngine, PaddleOCREngine, RapidOCREngine, RapidOCRRecEngine, TesseractEngine, TesseractWLEngine
 
 ENGINES = {
     "tesseract": TesseractEngine,
+    "tesseract+wl": TesseractWLEngine,
     "rapidocr": RapidOCREngine,
     "rapidocr-rec": RapidOCRRecEngine,
     "paddleocr": PaddleOCREngine,

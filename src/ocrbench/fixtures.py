@@ -53,11 +53,19 @@ class FixtureSpec:
     split: str
     theme: str            # "dark" | "light"
     texts: dict           # region name -> ground-truth text (suit fields hold 's','h','d','c')
+    family: str = "table"
 
 
-def spec_for_id(fid: int) -> FixtureSpec:
+FAMILIES = tuple(L.FAMILY_MARKERS)
+
+
+def spec_for_id(fid: int, family: str = "table") -> FixtureSpec:
     if not 0 <= fid <= L.MAX_ID:
         raise ValueError(f"fixture id out of range: {fid}")
+    if family == "ladder":
+        return _ladder_spec(fid)
+    if family != "table":
+        raise ValueError(f"unknown fixture family: {family}")
     rng = random.Random(BASE_SEED * 1_000_003 + fid)
     split = split_of(fid)
     words = WORDS_HELD if split == "heldout" else WORDS_DEV
@@ -75,6 +83,19 @@ def spec_for_id(fid: int) -> FixtureSpec:
         texts[f"board{i}_rank"] = r
         texts[f"board{i}_suit"] = s
     return FixtureSpec(fid, split, theme, texts)
+
+
+def _ladder_spec(fid: int) -> FixtureSpec:
+    # String seed: deterministic across platforms and independent of the table stream.
+    rng = random.Random(f"{BASE_SEED}:ladder:{fid}")
+    split = split_of(fid)
+    words = WORDS_HELD if split == "heldout" else WORDS_DEV
+    theme = rng.choice(["dark", "light"])
+    texts: dict[str, str] = {}
+    for s in L.LADDER_SIZES:
+        texts[f"L{s:02d}_amount"] = f"{rng.randrange(1000, 10_000_000):,}"
+        texts[f"L{s:02d}_name"] = (rng.choice(words) + str(rng.randrange(10, 1000)))[:10]
+    return FixtureSpec(fid, split, theme, texts, family="ladder")
 
 
 @lru_cache(maxsize=8)
@@ -140,25 +161,58 @@ def decode_id_from_canonical(gray: np.ndarray) -> int | None:
     return fid
 
 
-@lru_cache(maxsize=64)
-def render(fid: int) -> np.ndarray:
-    """Render the canonical fixture as a BGR uint8 array (CANVAS_H x CANVAS_W x 3)."""
-    spec = spec_for_id(fid)
-    dark = spec.theme == "dark"
-    bg = (14, 70, 40) if dark else (232, 232, 232)
-    fg = (245, 245, 235) if dark else (20, 20, 20)
-    panel = (10, 50, 28) if dark else (250, 250, 250)
-    img = Image.new("RGB", (L.CANVAS_W, L.CANVAS_H), bg)
-    d = ImageDraw.Draw(img)
-
-    # Fiducials with white quiet zones
+def _draw_markers(img: Image.Image, d: ImageDraw.ImageDraw, family: str) -> None:
+    """Fiducials with white quiet zones. Marker ids come from the family; positions are shared."""
     dic = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, L.ARUCO_DICT_NAME))
-    for mid in L.MARKER_IDS:
-        mx, my = L.marker_origin(mid)
+    for pos, mid in enumerate(L.FAMILY_MARKERS[family]):
+        mx, my = L.marker_origin(pos)
         q = L.MARKER_QUIET
         d.rectangle([mx - q, my - q, mx + L.MARKER_SIZE + q - 1, my + L.MARKER_SIZE + q - 1], fill=(255, 255, 255))
         m = cv2.aruco.generateImageMarker(dic, mid, L.MARKER_SIZE)
         img.paste(Image.fromarray(m).convert("RGB"), (mx, my))
+
+
+def _theme_colors(theme: str):
+    dark = theme == "dark"
+    bg = (14, 70, 40) if dark else (232, 232, 232)
+    fg = (245, 245, 235) if dark else (20, 20, 20)
+    panel = (10, 50, 28) if dark else (250, 250, 250)
+    return bg, fg, panel
+
+
+@lru_cache(maxsize=64)
+def render(fid: int, family: str = "table") -> np.ndarray:
+    """Render the canonical fixture as a BGR uint8 array (CANVAS_H x CANVAS_W x 3)."""
+    if family == "table":
+        return _render_table(fid)
+    if family == "ladder":
+        return _render_ladder(fid)
+    raise ValueError(f"unknown fixture family: {family}")
+
+
+def _render_ladder(fid: int) -> np.ndarray:
+    spec = spec_for_id(fid, "ladder")
+    bg, fg, panel = _theme_colors(spec.theme)
+    img = Image.new("RGB", (L.CANVAS_W, L.CANVAS_H), bg)
+    d = ImageDraw.Draw(img)
+    _draw_markers(img, d, "ladder")
+    for r in L.LADDER_REGIONS:
+        size = L.ladder_size(r.name)
+        d.rectangle([r.x, r.y, r.x + r.w - 1, r.y + r.h - 1], fill=panel)
+        d.text((r.x + 8, r.y + r.h // 2), spec.texts[r.name], font=_font(r.kind == "name", size), fill=fg, anchor="lm")
+    arr = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
+    _paint_patches(arr)
+    _paint_id(arr, fid)
+    arr.setflags(write=False)
+    return arr
+
+
+def _render_table(fid: int) -> np.ndarray:
+    spec = spec_for_id(fid)
+    bg, fg, panel = _theme_colors(spec.theme)
+    img = Image.new("RGB", (L.CANVAS_W, L.CANVAS_H), bg)
+    d = ImageDraw.Draw(img)
+    _draw_markers(img, d, "table")
 
     for r in L.REGIONS:
         if r.kind in ("name", "amount"):
@@ -184,7 +238,7 @@ def render(fid: int) -> np.ndarray:
     return arr
 
 
-def ground_truth(fid: int) -> dict[str, str]:
+def ground_truth(fid: int, family: str = "table") -> dict[str, str]:
     """Ground truth for scored (non-suit) fields."""
-    spec = spec_for_id(fid)
-    return {r.name: spec.texts[r.name] for r in L.SCORED_REGIONS}
+    spec = spec_for_id(fid, family)
+    return {r.name: spec.texts[r.name] for r in L.scored_regions(family)}
