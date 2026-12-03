@@ -1,0 +1,86 @@
+{
+  "label": "v1_sim_dev_tesseract-wl",
+  "source": "simulated",
+  "created": "2026-12-03T16:33:56-0500",
+  "pipeline": {
+    "engine": "tesseract+wl",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline",
+      "oracle_geometry",
+      "reference"
+    ]
+  },
+  "config_hash": "ae237359bdd1",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 264,
+    "splits": [
+      "dev"
+    ],
+    "sessions": [],
+    "families": [
+      "table"
+    ],
+    "conditions": [
+      "clean",
+      "tilt15",
+      "tilt30",
+      "tilt45",
+      "glare0.3",
+      "glare0.6",
+      "glare1.0",
+      "moire0.3",
+      "moire0.6",
+      "moire1.0",
+      "blur1.0",
+      "blur2.0",
+      "blur3.5",
+      "ev-2.0",
+      "ev-1.0",
+      "ev+1.0",
+      "jpeg60",
+      "jpeg30",
+      "jpeg10",
+      "scale0.5",
+      "scale0.35",
+      "scale0.25"
+    ]
+  },
+  "disclaimer": "SIMULATED camera degradations. Not physical-camera accuracy and not GGPoker accuracy. Latency and memory are for the machine in env, not the target M3.",
+  "engines": {
+    "tesseract+wl": {
+      "load_s": 1.173900000139838e-05,
+      "load_rss_delta_mb": 0.0,
+      "version": "5.3.4"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 707.62496,
+    "peak_child_rss_mb": 347.404,
+    "cpu_core_equivalents": 1.0676998965762234,
+    "wall_s": 727.292381024,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 2,
+    "ram_gb": 8.4,
+    "opencv": "5.0.0",
+    "numpy": "2.5.3",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "d8cd0f9a705ae12b3b6573a4e5dd499a06afc679",
+    "git_dirty": true,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1
+}

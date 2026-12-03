@@ -3,12 +3,22 @@
 ## Datasets
 | Dataset | Source label | Status |
 |---|---|---|
-| Generated fixtures (ids 0-999 dev, 1000-1999 heldout) | simulated when degraded in software | implemented |
+| Generated fixtures, family `table` (ArUco 0-3) and `ladder` (ArUco 4-7); ids 0-999 dev, 1000-1999 heldout | simulated when degraded in software | implemented |
+| Earlier physical runs (PokerScribe) | secondhand | **not available** (access declined); results quoted only as secondhand priors |
+| Pilot-0 (Track A, one session, split `train`) | physical-controlled-fixture | **protocol ready, not shot** |
 | Physical fixture sessions (Track A) | physical-controlled-fixture | **none collected yet** |
 | Testing Hub sessions (Track B) | physical-testing-hub | **none collected yet**; authorization on file is RA-2026-001 / SUP-2026-847291-TRX, through 2027-06-03 |
 
 ## Provenance requirements
 Every Testing Hub session must carry: authorization reference, support ticket, scope, environment `Testing Hub`, recorded_by, recording_date, `public_games: false`, `contains_other_users_private_info: false`. `ocrbench validate-dataset` rejects sessions without them. Keep the executed authorization and the support email in `datasets/provenance/`.
+
+## Fixture families
+- `table`: six seats (name, stack), pot, five board cards (rank scored; suit rendered but not scored), test patches.
+- `ladder`: ten rows of amounts and names at DejaVu em sizes 8, 10, 12, 14, 17, 20, 24, 29, 35, 42 canonical px, same test patches. Measures the smallest readable text; reports digit height in camera pixels (em x 0.729 x camera px per canonical px).
+- Both share the canvas (1600x900), id strip and patch positions; the marker ids tell them apart, so a photo identifies its own family. Table rendering is byte-identical to v0 (pinned test).
+
+## Storage
+Raw photos and videos are not committed (`.gitignore`): size, and Testing Hub material is confidential under RA-2026-001. They live on Kevin's machine with backups; each session's `index.jsonl` (sha256 per file) makes any copy verifiable. Session metadata, splits and results are committed.
 
 ## Layout
 ```

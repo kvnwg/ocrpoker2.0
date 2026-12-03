@@ -1,6 +1,68 @@
-# Physical iPhone dataset collection protocol (pilot)
+# Physical iPhone dataset collection protocol
 
-Status: protocol v1. Nothing in this file has been executed yet. No physical-camera result exists.
+Status: protocol v2 (2026-12-03). Nothing in this file has been executed yet. No physical-camera result exists.
+
+**Start with Pilot-0 (next section).** It is one short session that produces the first physical numbers and tells us whether calibration, id decoding and the shot routine work before the three-session collection below is shot. No earlier physical data is available to import, so Pilot-0 is the first physical measurement this project will have.
+
+---
+
+## Pilot-0: first physical session (about 25 minutes, 32 photos, 1 video)
+
+Purpose: (1) do the corner markers and the id strip survive real iPhone photos; (2) how much accuracy does the camera cost compared with the clean digital card (the error budget); (3) what is the smallest readable text at 40, 70 and 110 cm (the ladder card). Split: `train` (exploratory; never used as a test set).
+
+### What you need
+iPhone on a tripod or phone clamp (a stack of books is fine), tape measure, the M3 Mac (or any monitor you control), one desk lamp. Note the display model and its resolution setting (System Settings > Displays) for session.json. Turn off True Tone and Night Shift; brightness about 75-100%.
+
+### Show the cards (on the Mac, in the repo)
+```
+pip install -e . pillow-heif
+ocrbench export-fixtures --ids "0-5,ladder:0-2" --out sessions/A-pilot-0/fixtures
+ocrbench display --ids "0-5,ladder:0-2" --manual --log sessions/A-pilot-0/display_log.jsonl
+```
+`--manual` shows one card at a time; press any key for the next card, `q` to quit. Run the display command again whenever a block needs cards from the start. There are 6 table cards (0-5) followed by 3 ladder cards (ladder 0-2).
+
+### iPhone settings
+Native Camera app, Photo mode, 1x lens, HEIC (Settings > Camera > Formats > High Efficiency), Live Photo off, Night mode off, flash off. Every corner marker of the card must be inside the frame. Do not retake blurry photos: they are data.
+
+### Shot list
+Make one folder per block on the Mac with exactly these names (the names carry the setup into the results). Pilot-0 uses a shorter form of the section 2 pattern: it adds `mount-` and leaves out `bright-` and `scale-`, which means brightness as noted in session.json and scale 1.0. Any `key-value` tokens joined by `_` are parsed, so both forms work.
+
+| Block | Folder name | Setup | Cards | Photos |
+|---|---|---|---|---|
+| A baseline | `dist-40_yaw-0_light-room_lock-on_mount-tripod` | phone square to the screen, 40 cm from screen to lens, tap and hold the screen centre until "AE/AF LOCK" | table 0-5, ladder 0-2 | 9 |
+| B distance | `dist-70_yaw-0_light-room_lock-on_mount-tripod` | as A, 70 cm | table 0-2, ladder 0 | 4 |
+| B distance | `dist-110_yaw-0_light-room_lock-on_mount-tripod` | as A, 110 cm | table 0-2, ladder 0 | 4 |
+| C angle | `dist-40_yaw-30_light-room_lock-on_mount-tripod` | as A, phone moved sideways so it views the screen at about 30 degrees, lens still 40 cm from the screen centre | table 0-2, ladder 1 | 4 |
+| C angle | `dist-40_yaw-45_light-room_lock-on_mount-tripod` | as C, about 45 degrees | table 0-2, ladder 1 | 4 |
+| D glare | `dist-40_yaw-0_light-glare_lock-on_mount-tripod` | as A, desk lamp placed so its reflection crosses part of the card | table 3-5 | 3 |
+| E handheld | `dist-40_yaw-0_light-room_lock-off_mount-hand` | hold the phone, no lock, tap the card once to focus, like a normal photo | table 3-5, ladder 2 | 4 |
+| | | | **Total** | **32** |
+
+Video: `V1-static-unlocked-4k30.mov`, 20 seconds of table card 0 at 40 cm on the tripod, no AE/AF lock (shows autofocus and exposure hunting). Put it in a folder named `videos`.
+
+Also take one photo of the whole setup (phone, screen, lamp) for the record; name it `rig.heic` and keep it outside the block folders.
+
+### Hand it over
+Transfer with AirDrop ("All Photos Data" on) or a USB cable (Image Capture, unmodified originals). Do not send through Messages, WhatsApp or email; they recompress. Then either:
+- **Send them to me** (attach the folder as a zip in chat, or connect the folder with "Add folder" in the Claude desktop app). I ingest, evaluate Tesseract and RapidOCR, and report. Apple Vision needs your Mac, so I will give you one command for it.
+- **Or run it yourself on the Mac:**
+```
+cp docs/session_template.json sessions/A-pilot-0/session.json   # then edit: session_id A-pilot-0, your iPhone model, display, lighting
+ocrbench ingest --src sessions/A-pilot-0/photos --session-json sessions/A-pilot-0/session.json --split train
+ocrbench validate-dataset
+ocrbench eval-physical --engine tesseract+wl --session datasets/physical/A-pilot-0 --out results/runs/pilot0_tesseract-wl
+ocrbench eval-physical --engine rapidocr-rec --session datasets/physical/A-pilot-0 --out results/runs/pilot0_rapidocr-rec
+ocrbench eval-physical --engine applevision --session datasets/physical/A-pilot-0 --out results/runs/pilot0_applevision
+ocrbench report results/runs/pilot0_tesseract-wl results/runs/pilot0_rapidocr-rec results/runs/pilot0_applevision --compare
+```
+(Apple Vision needs `pip install pyobjc-framework-Vision`; Tesseract needs `brew install tesseract`.)
+
+### What Pilot-0 decides
+- If calibration or id decoding fails on more than a few photos: fix the cards (marker size, quiet zones, id strip) before any further shooting.
+- The camera loss per block tells which factor to sweep properly in the three-session collection (distance, angle, glare or handheld).
+- The ladder gives the smallest readable digit height in camera pixels. That number decides how close the camera must be for the Testing Hub, before Track B is shot.
+
+---
 
 Two tracks, same structure, so results are comparable:
 
@@ -116,9 +178,9 @@ ocrbench validate-dataset --dataset datasets
 
 ## 7. Order of work
 
-1. Do Track A session `A-train-1` first. It is the cheapest way to find out whether the pipeline, the display fixtures and your shooting routine work, before spending time on Track B.
-2. I will report physical-camera numbers for `A-train-1` and the failures. Based on those, we may adjust the shot list (more distances, other lenses) before sessions 2 and 3.
-3. Track B `B-train-1` only after the written answers in section 0 are in hand.
+1. Pilot-0 (top of this file). Its results may change the cards and this shot list.
+2. Track A `A-train-1`, `A-val-2`, `A-heldout-3` on separate days, with the shot list adjusted from Pilot-0 (each session adds ladder cards to the blocks above, the same way Pilot-0 does).
+3. Track B `B-train-1` only after the written answers in section 0 are in hand and Pilot-0 has shown the camera distance needed for the Testing Hub's text size.
 
 ## 8. Initial dataset size and when to expand
 

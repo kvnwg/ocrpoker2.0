@@ -1,7 +1,19 @@
-# ADR-001: Architecture v2 (proposed)
+# ADR-001: Architecture v2
 
-Status: **proposed, awaiting Kevin's go-ahead**. Date: 2026-12-03.
+Status: **accepted with amendments** (Kevin, 2026-12-03). Proposed the same day.
 Scope: OCR research on physical iPhone imagery of controlled displays and the authorized GGPoker Testing Hub (RA-2026-001). Offline only.
+
+## Amendments on acceptance (2026-12-03)
+1. **Order.** M0, then the OCRpoker audit, then M1 and M2, then a small physical pilot (Pilot-0). Measured physical losses decide what is built after that. M3 to M7 are deferred until data justifies them.
+2. **Storage.** No SQLite. v0 already stored every raw prediction as JSONL; v1 formalises that (schema version, manifest, raw engine text, v0 adapter). Revisit only if cross-run queries become painful.
+3. **Freeze.** Tag `v0-freeze` exists locally; this session's git proxy refuses tag pushes (HTTP 403), so the freeze is published as branch `archive/v0-freeze` (same commit as `main`, d8cd0f9).
+4. **Audit.** Read access to OCRpoker and PokerScribe was declined; Kevin chose to run our own testing. No code was reused; the transferred findings are used as secondhand priors only (RESEARCH_LOG P1-P3).
+5. **Calibration.** Methods are compared now (simulated); the permanent choice waits for physical train and val sessions.
+6. **Pulled forward as a measurement, not architecture:** the small-text ladder as a second fixture family (own ArUco ids 4-7, so table fixtures stay byte-identical).
+7. **Deferred:** marker-free localizer (M3), out-of-process engine workers and the Swift Apple Vision worker (M4), fixture families as data files (M5, beyond the ladder), guided session runner and EXIF time matching (M6), Testing Hub layout profiles (M7).
+8. **Collection is not held.** Section 5 below is superseded: Pilot-0 is shot first with the current cards, then A-train-1 and the other sessions with a shot list adjusted from Pilot-0. Section 6's open decisions are resolved by amendments 1, 3 and 4.
+
+Sections 1 to 7 below are the proposal as written on 2026-12-03, kept unchanged as a record (for example its test count and "nothing is committed yet" describe the state at that time).
 
 ## 1. Review of v0 (what exists today)
 

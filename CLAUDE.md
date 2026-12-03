@@ -12,7 +12,7 @@ Goal: measurable, reproducible recognition performance on actual iPhone camera i
 
 ## Engineering rules
 - No external LLM API calls. Local inference only. No paid compute without explicit approval from Kevin.
-- Audit before replacing. Preserve existing OCR/calibration code when it exists (see AUDIT.md: repo started empty).
+- Audit before replacing. Preserve existing OCR/calibration code when it exists (AUDIT.md: repo started empty; access to earlier repos declined, so only secondhand findings exist).
 - No architectural rewrites without a ledger entry. Recognition, calibration, degradation, quality, evaluation stay independent modules.
 - Every result is labelled one of: `simulated`, `physical-controlled-fixture`, `physical-testing-hub`. Every claim in docs is labelled **implemented**, **simulated-validated**, or **physically validated**.
 - Preprocessing enters the default pipeline only if it improves held-out results.
@@ -21,8 +21,18 @@ Goal: measurable, reproducible recognition performance on actual iPhone camera i
 - Raise blockers once, concisely, then continue independent work. Do not re-ask about routine decisions inside scope.
 - Style: no em dashes in any text written for Kevin.
 
+## Architecture rules (ADR-001, accepted with amendments)
+- Inference writes predictions (run format v1, `store.py`); every number comes from `metrics.py` over stored predictions. Never compute a reported metric inside the runner.
+- Engine comparisons: fair baseline without engine hints (`tesseract`, `rapidocr-rec`); hints are named variants (`tesseract+wl`); one shared grammar for all engines.
+- Report 95% cluster-bootstrap intervals with every headline number; treat overlapping intervals as "not established".
+- Keep `table` fixture rendering byte-identical (pinned test). New card types are new families with their own ArUco ids.
+- Raw photos and videos stay out of git; Testing Hub material is confidential.
+- Deferred until physical data justifies them: marker-free localizer, engine workers, Swift worker, guided runner, Testing Hub layout profiles.
+
 ## Commands
-- `pip install -e .` then `pytest -q` (27+ tests; must stay green)
-- `ocrbench sim-benchmark --engine tesseract --split dev --n 12 --out results/runs/<name>`
-- `ocrbench eval-session --engine <e> --session datasets/physical/<id> --out results/runs/<name>`
-- `ocrbench validate-dataset`
+- `pip install -e .` then `pytest -q` (all tests) or `pytest -q -m "not ocr"` (no OCR engines needed); must stay green
+- `ocrbench bench --engine tesseract --split dev --n 12 --out results/runs/<name>` (simulated, modes pipeline/oracle_geometry/reference)
+- `ocrbench eval-physical --engine <e> --session datasets/physical/<id> --out results/runs/<name>`
+- `ocrbench report <run> [<run> ...] [--compare]`, `ocrbench metrics <run>`, `ocrbench calib-compare <run>`, `ocrbench redecode <run> --grammar <g> --out <dir>`
+- `ocrbench display --ids "0-5,ladder:0-2" --manual`, `ocrbench ingest ...`, `ocrbench validate-dataset`
+- Legacy v0 runner (goldens only): `ocrbench sim-benchmark`, `ocrbench eval-session` (Testing Hub annotations until M7)

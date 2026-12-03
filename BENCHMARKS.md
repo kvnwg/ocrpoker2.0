@@ -1,20 +1,64 @@
 # BENCHMARKS.md
 
-No physical-camera or Testing Hub benchmark exists yet. Every number below is either **simulated** (this repo) or **secondhand** (reported elsewhere, not reproduced). Simulated numbers do not predict iPhone or GGPoker accuracy.
+**No physical-camera or Testing Hub result exists yet.** Every number below is **simulated** (software-degraded synthetic frames of generated cards, this repository) or **secondhand** (reported elsewhere, not reproduced). Simulated numbers do not predict iPhone or GGPoker accuracy. Pilot-0 (docs/COLLECTION_PROTOCOL.md) produces the first physical numbers.
 
-## Simulated dev goldens (harness v0, 2026-12-03)
-Dev fixtures 0-11, 22 software degradation conditions, preprocessing `basic`, Linux x86 2 vCPU (not the M3). No confidence intervals yet (ADR-001 adds them); differences under about 4 points between conditions are not meaningful at this sample size.
+All intervals: 95% percentile bootstrap over 12 fixture clusters (dev fixtures 0-11; ladder runs 6 fixtures). Overlapping intervals mean a difference is not established. Machine: Linux x86, 2 vCPU (not the M3). Full reports, per-condition tables and calibration comparisons: `results/runs/<run>/REPORT.md`, `CALIBRATION.md`; cross-run table: `results/COMPARE.md`. All numbers were recomputed independently from the stored predictions (RESEARCH_LOG E010).
 
-| Engine | char acc | exact | complete record | missing | conf. incorrect | conf. AUROC | crop p50/p95/p99 ms | peak RSS MB |
-|---|---|---|---|---|---|---|---|---|
-| tesseract 5.3.4 | 91.3% | 85.3% | 29.2% | 8.2% | 1.2% | 0.94 | 73 / 88 / 110 | 512 |
-| rapidocr-rec 1.2.3 | 96.7% | 85.6% | 11.7% | 6.8% | 2.1% | 0.56 | 12 / 14 / 18 | 355 |
+## Simulated, table cards, 22 degradation conditions (v1 pipeline, enhance `basic`, grammar `fixture-v1`)
 
-By field kind (exact): amounts 86.1% vs 96.1%; names 84.8% vs 81.6%; ranks 84.7% vs 75.8%.
-Full per-condition tables: `results/runs/*/REPORT.md`.
+| Engine | exact, full pipeline | complete record | missing | conf. incorrect | confidence AUROC | digital reference exact | camera loss (pts) | localization loss (pts) | crop p50/p95/p99 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| `tesseract` (no hints) | 85.4% [83.6, 86.8] | 36.0% [24.6, 46.6] | 5.5% | 2.86% | 0.92 | 98.1% [96.3, 99.5] | +13.5 [+12.5, +14.3] | -0.8 [-1.3, -0.2] | 71 / 89 / 109 |
+| `tesseract+wl` (v0 whitelists) | 85.3% [83.9, 86.7] | 29.2% [17.8, 40.5] | 8.2% | 1.24% | 0.94 | 97.7% [95.8, 99.1] | +13.3 [+11.7, +15.0] | -0.9 [-1.5, -0.3] | 71 / 89 / 114 |
+| `rapidocr-rec` | 85.6% [82.1, 88.8] | 11.7% [3.0, 24.2] | 6.8% | 2.13% | 0.56 | 89.4% [84.7, 93.5] | +3.5 [+0.9, +5.8] | +0.2 [-0.6, +1.1] | 11 / 12 / 15 |
 
-## Secondhand prior results (not reproduced, different data and metrics; not comparable to the table above)
+Digital reference by field kind (clean crops, no camera): `tesseract` amounts 100%, names 94.4%, ranks 100%; `tesseract+wl` 100%, 98.6%, 93.3%; `rapidocr-rec` 100%, 91.7%, 71.7%.
+
+Read with care:
+- Overall exact match is indistinguishable across the three. They fail in different places: Tesseract loses mostly to the (simulated) camera, RapidOCR-rec mostly to its own recognizer.
+- Whitelists help Tesseract on names and hurt it on single-glyph card ranks, so per-kind routing is worth testing on physical data.
+- "Localization loss" near zero is by construction (fiducials). Its small negative values come from simulated moire interacting with resampling phase: the true-geometry mode is not an upper bound when aliasing is simulated (RESEARCH_LOG E009). It says nothing about the Testing Hub.
+
+## Simulated, small-text ladder (6 cards x 10 conditions)
+
+| Engine | exact, full pipeline | digital reference exact | camera loss (pts) |
+|---|---|---|---|
+| `tesseract+wl` | 47.8% [46.1, 49.5] | 96.7% [93.3, 99.2] | +49.3 [+45.0, +52.7] |
+| `rapidocr-rec` | 57.3% [55.4, 59.4] | 90.8% [86.7, 94.2] | +33.6 [+30.6, +36.3] |
+
+Size at which the simulated camera stops limiting (full pipeline within 10 points of the digital reference at that size and all larger sizes), as digit height in camera pixels:
+
+| Condition | `tesseract+wl` | `rapidocr-rec` |
+|---|---|---|
+| clean (scale 0.75) | 6.6 px | 9.3 px |
+| scale 0.5 / 0.35 / 0.25 | 8.7 / 7.4 / 7.7 px | 8.7 / 7.4 / 7.7 px |
+| tilt 30 / 45 | 8.9 / 11.7 px | 7.3 / 14.1 px |
+| blur sigma 1 / 2 | 13.1 / 23.0 px | 10.9 / 15.9 px |
+| blur sigma 3.5 | not reached | not reached |
+
+Hypothesis for Pilot-0, not a finding: sharp digits need roughly 7 to 9 camera pixels of height; tilt and blur raise that. With 12 reads per cell, each cell's resolution is about 8 points.
+
+## Simulated, confidence calibration (grouped cross-fitting, out of fold; target 99% accepted accuracy)
+
+| Engine | method | ECE | Brier change vs raw (x1e-3) | AUROC | coverage at target | accepted accuracy |
+|---|---|---|---|---|---|---|
+| `tesseract` | raw | 0.049 | 0 | 0.920 | 56.6% [53.1, 60.1] | 99.1% |
+| `tesseract` | isotonic per kind | 0.022 | -5.7 [-9.7, -2.3] | 0.919 | 65.0% [62.8, 67.7] | 99.1% |
+| `tesseract` | logistic (conf, validity, kind) | 0.037 | +1.5 [-0.7, +3.4] | 0.916 | 66.7% [64.6, 69.1] | 99.0% |
+| `rapidocr-rec` | raw | 0.212 | 0 | 0.555 | 0.2% [0.0, 0.4] | 88.9% |
+| `rapidocr-rec` | isotonic per kind | 0.013 | -90.8 [-100.0, -80.0] | 0.853 | 60.1% [58.1, 62.2] | 98.5% |
+| `rapidocr-rec` | logistic (conf, validity, kind) | 0.011 | -97.1 [-105.6, -87.9] | 0.890 | 66.1% [64.0, 68.4] | 98.5% |
+
+All seven methods per run are in each `CALIBRATION.md`. No method is selected: the choice is made on physical train/val sessions.
+
+## Simulated, v0 goldens (frozen, reproduced exactly by the v1 metrics and pipeline)
+| Run | exact | complete record |
+|---|---|---|
+| `dev_tesseract_basic` (= `tesseract+wl`) | 85.3% [83.9, 86.7] | 29.2% [17.8, 40.5] |
+| `dev_rapidocrrec_basic` | 85.6% [82.1, 88.8] | 11.7% [3.0, 24.2] |
+
+## Secondhand prior results (not reproduced; different data and metrics; not comparable to the tables above)
 | Study | Condition | Result |
 |---|---|---|
-| PokerScribe, Apple Vision, physical iPhone, generic tokens | three uncontrolled runs | 63.6-72.1% correct, 13.2-24.1% missing |
-| OCRpoker synthetic, 8 interface families | clean / degraded + GT geometry / degraded + detected geometry | Tesseract 83.4 / 21.4 / 3.7%; RapidOCR 67.9 / 17.6 / 5.3% |
+| PokerScribe, Apple Vision, physical iPhone, generic tokens | three uncontrolled runs | 63.6-72.1% correct, 13.2-24.1% missing; confidence separated correct (0.95-0.96) from wrong (0.89-0.90) poorly |
+| OCRpoker synthetic, 8 interface families | clean / degraded + true geometry / degraded + detected geometry | Tesseract 83.4 / 21.4 / 3.7%; RapidOCR 67.9 / 17.6 / 5.3% |

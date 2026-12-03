@@ -9,8 +9,11 @@ Earlier work referenced in conversation (PokerScribe, `kvnwg/pokerscribe`, a mac
 - Treat `ocrbench` as a measurement harness, not as a replacement for existing recognition code.
 - The harness is engine-agnostic: an existing recogniser plugs in by subclassing `ocrbench.ocr.base.OCREngine` (one method, `recognize(crop, kind) -> (text, confidence)`), and existing calibration can be benchmarked by wrapping it behind `calibration.calibrate`'s `Calibration` result.
 
-### To complete this audit
-Provide the PokerScribe code (push the relevant folders into this repo under `legacy/`, or connect the local checkout). The audit will then list modules, OCR approach, calibration method, platform assumptions (macOS-only code), test coverage and reusable parts, and benchmark them with the same harness before anything is replaced.
+### Outcome (2026-12-03)
+Read access to `kvnwg/OCRpoker` and `kvnwg/pokerscribe` was declined, and Kevin chose to run our own testing. The audit therefore rests only on the transferred findings summary (secondhand, not reproduced). No code was reused. Consequences:
+- No earlier physical images or labels are imported; Pilot-0 is the first physical measurement.
+- Methodology the summary describes is adopted by design rather than by code: known-geometry condition (our `oracle_geometry` mode), grouping by recording session, field and record accuracy, coverage, confident errors, missing detections, character error rate, confidence calibration.
+- Where our numbers are compared with the earlier ones, BENCHMARKS.md keeps them in a separate secondhand table; datasets and metric definitions differ.
 
 ## Transferred findings (2026-12-03, secondhand)
 Kevin supplied a findings summary of PokerScribe's physical iPhone report and OCRpoker's synthetic baseline (logged as P1-P3 in RESEARCH_LOG.md). It contained no code by design. Two consequences for this repo:
