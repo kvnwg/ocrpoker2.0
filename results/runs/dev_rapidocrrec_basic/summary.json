@@ -1,0 +1,1512 @@
+{
+  "run": {
+    "capture_source": "simulated",
+    "splits": [
+      "dev"
+    ],
+    "config_hash": "e96f5cc26b63",
+    "params": {
+      "preproc": "basic",
+      "reject_thr": 0.5,
+      "conf_thr": 0.8
+    },
+    "started": "2026-12-03T15:23:39-0500"
+  },
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 2,
+    "ram_gb": 8.4,
+    "opencv": "5.0.0",
+    "numpy": "2.5.3",
+    "engine": "rapidocr-rec",
+    "engine_version": "1.2.3",
+    "git_commit": null,
+    "git_dirty": true,
+    "gpu": "not used / not measured"
+  },
+  "resources": {
+    "engine_load_s": 0.0854936009998255,
+    "engine_load_rss_delta_mb": 47.149056,
+    "peak_rss_mb": 354.648064,
+    "peak_child_rss_mb": 348.188,
+    "cpu_core_equivalents": 1.1736829579022043,
+    "wall_s": 63.35612142900004
+  },
+  "overall": {
+    "n_frames": 264,
+    "n_fields": 4752,
+    "char_acc": 0.9666395443449959,
+    "exact_match": 0.8562710437710438,
+    "complete_record": 0.11742424242424243,
+    "group_record": 0.7954545454545454,
+    "missing_rate": 0.06755050505050506,
+    "rejection_rate": 0.2563131313131313,
+    "accepted_exact": 0.9043576683644595,
+    "confident_incorrect_rate": 0.021254208754208755,
+    "calib_fail_rate": 0.0,
+    "id_fail_rate": 0.0,
+    "ocr_error_rate": 0.0,
+    "crop_ms": {
+      "p50": 11.913511000102517,
+      "p95": 13.48274334993675,
+      "p99": 17.651217960039954
+    },
+    "frame_ms": {
+      "p50": 210.0582719999693,
+      "p95": 255.4990132000512,
+      "p99": 286.02623494998625
+    },
+    "by_kind": {
+      "amount": {
+        "n": 1848,
+        "char_acc": 0.9908776344762504,
+        "exact": 0.961038961038961
+      },
+      "name": {
+        "n": 1584,
+        "char_acc": 0.9638694638694638,
+        "exact": 0.8156565656565656
+      },
+      "rank": {
+        "n": 1320,
+        "char_acc": 0.7789256198347108,
+        "exact": 0.7583333333333333
+      }
+    }
+  },
+  "per_condition": {
+    "clean": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9764035801464606,
+      "exact_match": 0.8657407407407407,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.7986111111111112,
+      "missing_rate": 0.09259259259259259,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9444444444444444,
+      "confident_incorrect_rate": 0.027777777777777776,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.397840500080747,
+        "p95": 11.968070000079933,
+        "p99": 12.431724850046066
+      },
+      "frame_ms": {
+        "p50": 197.43148249995102,
+        "p95": 202.5735173999692,
+        "p99": 205.0235394799074
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9846153846153847,
+          "exact": 0.875
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.696969696969697,
+          "exact": 0.6666666666666666
+        }
+      },
+      "axis": "clean",
+      "quality_mean": {
+        "edge_rise_px": 1.8908357966361224,
+        "edge_contrast": 213.0724902534113,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 3.6017090380191803,
+        "grid_residual_contrast": 49.10200786590576,
+        "glare_fraction": 0.010235011574074073,
+        "mae_vs_reference": 3.0479306181271872,
+        "mean_luma": 108.87964312235515,
+        "clipped_high_fraction": 0.13257546296296296,
+        "clipped_low_fraction": 0.044126388888888875
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499776036867941,
+        "keystone_h": 0.999988466501236,
+        "keystone_v": 1.0000106592973073,
+        "aspect_ratio_error": 4.0024518966674805e-05,
+        "max_corner_angle_dev_deg": 0.015239079793294271,
+        "marker_size_px": 104.86121831869683
+      }
+    },
+    "tilt15": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9788445890968267,
+      "exact_match": 0.8796296296296297,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8194444444444444,
+      "missing_rate": 0.09722222222222222,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.013888888888888888,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.404035000055046,
+        "p95": 11.836024250044375,
+        "p99": 12.208390800094548
+      },
+      "frame_ms": {
+        "p50": 196.98368900003516,
+        "p95": 200.76964530004489,
+        "p99": 201.2559746601005
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.6818181818181819,
+          "exact": 0.65
+        }
+      },
+      "axis": "tilt",
+      "quality_mean": {
+        "edge_rise_px": 1.8847166425468114,
+        "edge_contrast": 213.17968767916523,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 5.636238217353821,
+        "grid_residual_contrast": 53.56069898605347,
+        "glare_fraction": 0.010080208333333335,
+        "mae_vs_reference": 3.0849616328875222,
+        "mean_luma": 108.88591702779134,
+        "clipped_high_fraction": 0.13244201388888888,
+        "clipped_low_fraction": 0.04402210648148148
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7433075773963815,
+        "keystone_h": 1.046000252167384,
+        "keystone_v": 0.8145649631818136,
+        "aspect_ratio_error": -0.027369702855745952,
+        "max_corner_angle_dev_deg": 7.036546071370442,
+        "marker_size_px": 104.40061683325924
+      }
+    },
+    "tilt30": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9796582587469488,
+      "exact_match": 0.8842592592592593,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8263888888888888,
+      "missing_rate": 0.08796296296296297,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9629629629629629,
+      "confident_incorrect_rate": 0.018518518518518517,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.451330499994583,
+        "p95": 12.59254174999569,
+        "p99": 12.967838800136633
+      },
+      "frame_ms": {
+        "p50": 198.692408500051,
+        "p95": 211.183660199913,
+        "p99": 211.38784483993732
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9897435897435898,
+          "exact": 0.9166666666666666
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7121212121212122,
+          "exact": 0.6833333333333333
+        }
+      },
+      "axis": "tilt",
+      "quality_mean": {
+        "edge_rise_px": 1.9987355921975845,
+        "edge_contrast": 213.05781375415663,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 66.48594792683919,
+        "grid_residual_contrast": 59.240433057149254,
+        "glare_fraction": 0.010494733796296297,
+        "mae_vs_reference": 3.261545995871226,
+        "mean_luma": 108.87509473164876,
+        "clipped_high_fraction": 0.1318044560185185,
+        "clipped_low_fraction": 0.043776446759259256
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7194346238590205,
+        "keystone_h": 1.0763127009073894,
+        "keystone_v": 0.6822343468666077,
+        "aspect_ratio_error": -0.10259740054607391,
+        "max_corner_angle_dev_deg": 16.93164571126302,
+        "marker_size_px": 102.30023211969029
+      }
+    },
+    "tilt45": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9820992676973149,
+      "exact_match": 0.8981481481481481,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8472222222222222,
+      "missing_rate": 0.07407407407407407,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9629629629629629,
+      "confident_incorrect_rate": 0.018518518518518517,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.057798999990155,
+        "p95": 13.238749000038297,
+        "p99": 18.08274525010347
+      },
+      "frame_ms": {
+        "p50": 209.34001499995247,
+        "p95": 235.80608839996555,
+        "p99": 251.71384488005745
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9897435897435898,
+          "exact": 0.9166666666666666
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7575757575757576,
+          "exact": 0.7333333333333333
+        }
+      },
+      "axis": "tilt",
+      "quality_mean": {
+        "edge_rise_px": 2.2750114960953174,
+        "edge_contrast": 212.65065932805865,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 66.34719467163086,
+        "grid_residual_contrast": 57.0568577448527,
+        "glare_fraction": 0.0120125,
+        "mae_vs_reference": 3.9748817682266235,
+        "mean_luma": 108.7069829305013,
+        "clipped_high_fraction": 0.1298097800925926,
+        "clipped_low_fraction": 0.044185648148148154
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.6671680742205774,
+        "keystone_h": 1.0552647113800049,
+        "keystone_v": 0.6045909573634466,
+        "aspect_ratio_error": -0.2069502423206965,
+        "max_corner_angle_dev_deg": 30.6329345703125,
+        "marker_size_px": 93.56856604413385
+      }
+    },
+    "glare0.3": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9804719283970708,
+      "exact_match": 0.8888888888888888,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8333333333333334,
+      "missing_rate": 0.09259259259259259,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9753086419753086,
+      "confident_incorrect_rate": 0.004629629629629629,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.09892249994482,
+        "p95": 15.615818500009482,
+        "p99": 16.69483385002195
+      },
+      "frame_ms": {
+        "p50": 212.17818599996008,
+        "p95": 244.48969899985968,
+        "p99": 247.9412701999172
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9931623931623932,
+          "exact": 0.9444444444444444
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.696969696969697,
+          "exact": 0.6666666666666666
+        }
+      },
+      "axis": "glare",
+      "quality_mean": {
+        "edge_rise_px": 1.8788116054966328,
+        "edge_contrast": 212.9963579291366,
+        "ramp_distinguishable_steps": 10.833333333333334,
+        "ramp_black_level": 11.569985548655191,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 3.4131192912658057,
+        "grid_residual_contrast": 48.54652500152588,
+        "glare_fraction": 0.0397894675925926,
+        "mae_vs_reference": 16.46769110361735,
+        "mean_luma": 123.00592422485352,
+        "clipped_high_fraction": 0.17858362268518516,
+        "clipped_low_fraction": 0.0
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499670250484454,
+        "keystone_h": 1.000014637907346,
+        "keystone_v": 1.0000367909669876,
+        "aspect_ratio_error": 5.666414896647135e-05,
+        "max_corner_angle_dev_deg": 0.010463078816731771,
+        "marker_size_px": 104.82238959123396
+      }
+    },
+    "glare0.6": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9804719283970708,
+      "exact_match": 0.8888888888888888,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8333333333333334,
+      "missing_rate": 0.09259259259259259,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9753086419753086,
+      "confident_incorrect_rate": 0.009259259259259259,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.199343000020235,
+        "p95": 12.746598749970417,
+        "p99": 12.986622650123536
+      },
+      "frame_ms": {
+        "p50": 213.44359450006323,
+        "p95": 217.2968542999456,
+        "p99": 217.43614685982493
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9931623931623932,
+          "exact": 0.9444444444444444
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.696969696969697,
+          "exact": 0.6666666666666666
+        }
+      },
+      "axis": "glare",
+      "quality_mean": {
+        "edge_rise_px": 1.7522944309819495,
+        "edge_contrast": 189.07385835913314,
+        "ramp_distinguishable_steps": 10.083333333333334,
+        "ramp_black_level": 25.020021597544353,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 2.8245263199011483,
+        "grid_residual_contrast": 43.458555698394775,
+        "glare_fraction": 0.08519270833333335,
+        "mae_vs_reference": 29.18881877263387,
+        "mean_luma": 136.267822265625,
+        "clipped_high_fraction": 0.30669317129629625,
+        "clipped_low_fraction": 0.0
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.749971710357992,
+        "keystone_h": 0.9999845226605734,
+        "keystone_v": 0.9999955693880717,
+        "aspect_ratio_error": 4.874666531880697e-05,
+        "max_corner_angle_dev_deg": 0.013516743977864584,
+        "marker_size_px": 104.79617488858342
+      }
+    },
+    "glare1.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9145646867371847,
+      "exact_match": 0.7824074074074074,
+      "complete_record": 0.0,
+      "group_record": 0.7083333333333334,
+      "missing_rate": 0.12962962962962962,
+      "rejection_rate": 0.2962962962962963,
+      "accepted_exact": 0.9013157894736842,
+      "confident_incorrect_rate": 0.013888888888888888,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.971204000019497,
+        "p95": 12.613399250085422,
+        "p99": 15.966699099931246
+      },
+      "frame_ms": {
+        "p50": 207.67454199994972,
+        "p95": 224.18845940002254,
+        "p99": 236.75217188001855
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9307958477508651,
+          "exact": 0.8571428571428571
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.935042735042735,
+          "exact": 0.8611111111111112
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.5909090909090908,
+          "exact": 0.5833333333333334
+        }
+      },
+      "axis": "glare",
+      "quality_mean": {
+        "edge_rise_px": 1.7514594289742798,
+        "edge_contrast": 184.256024251806,
+        "ramp_distinguishable_steps": 9.833333333333334,
+        "ramp_black_level": 35.69029585520426,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 2.999063695470492,
+        "grid_residual_contrast": 44.20228250821432,
+        "glare_fraction": 0.1781913773148148,
+        "mae_vs_reference": 47.76668564478556,
+        "mean_luma": 155.13671239217123,
+        "clipped_high_fraction": 0.3410484375,
+        "clipped_low_fraction": 0.0
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499670395737225,
+        "keystone_h": 0.9999976754188538,
+        "keystone_v": 0.9999832560618719,
+        "aspect_ratio_error": 4.843374093373617e-05,
+        "max_corner_angle_dev_deg": 0.013338088989257812,
+        "marker_size_px": 104.76314834850818
+      }
+    },
+    "moire0.3": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9707078925956062,
+      "exact_match": 0.8703703703703703,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8125,
+      "missing_rate": 0.032407407407407406,
+      "rejection_rate": 0.25462962962962965,
+      "accepted_exact": 0.8819875776397516,
+      "confident_incorrect_rate": 0.027777777777777776,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.180425000110517,
+        "p95": 13.269104500068352,
+        "p99": 14.353649899965149
+      },
+      "frame_ms": {
+        "p50": 234.0437565000002,
+        "p95": 250.96441125007232,
+        "p99": 252.986107850013
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9948096885813149,
+          "exact": 0.9642857142857143
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9572649572649573,
+          "exact": 0.7638888888888888
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8787878787878788,
+          "exact": 0.8666666666666667
+        }
+      },
+      "axis": "moire",
+      "quality_mean": {
+        "edge_rise_px": 1.8898792630512986,
+        "edge_contrast": 187.1877379314299,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 223.5724220275879,
+        "moire_lowfreq_rms": 4.21195634206136,
+        "grid_residual_contrast": 44.77412907282511,
+        "glare_fraction": 0.009121064814814814,
+        "mae_vs_reference": 16.203712463378906,
+        "mean_luma": 95.31852753957112,
+        "clipped_high_fraction": 0.00048761574074074066,
+        "clipped_low_fraction": 0.04412268518518519
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499830848377935,
+        "keystone_h": 1.000394990046819,
+        "keystone_v": 0.9995406915744146,
+        "aspect_ratio_error": 0.00048433740933736164,
+        "max_corner_angle_dev_deg": 0.07002894083658855,
+        "marker_size_px": 105.05352374264938
+      }
+    },
+    "moire0.6": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9397884458909682,
+      "exact_match": 0.7638888888888888,
+      "complete_record": 0.0,
+      "group_record": 0.6805555555555556,
+      "missing_rate": 0.023148148148148147,
+      "rejection_rate": 0.25925925925925924,
+      "accepted_exact": 0.725,
+      "confident_incorrect_rate": 0.032407407407407406,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.177578999853722,
+        "p95": 12.668202249983551,
+        "p99": 15.798894199861016
+      },
+      "frame_ms": {
+        "p50": 245.1214699999582,
+        "p95": 255.43932139991057,
+        "p99": 264.44440187995724
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9792387543252595,
+          "exact": 0.8809523809523809
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9025641025641026,
+          "exact": 0.5
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.9242424242424242,
+          "exact": 0.9166666666666666
+        }
+      },
+      "axis": "moire",
+      "quality_mean": {
+        "edge_rise_px": 1.934876044412735,
+        "edge_contrast": 160.95151430455226,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 193.35732396443686,
+        "moire_lowfreq_rms": 7.076573451360066,
+        "grid_residual_contrast": 44.06204525629679,
+        "glare_fraction": 0.007797164351851852,
+        "mae_vs_reference": 28.925812880198162,
+        "mean_luma": 82.27926445007324,
+        "clipped_high_fraction": 9.947916666666666e-05,
+        "clipped_low_fraction": 0.0441556712962963
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7500848188260125,
+        "keystone_h": 1.0009944885969162,
+        "keystone_v": 1.0007001459598541,
+        "aspect_ratio_error": -0.0003601660331090291,
+        "max_corner_angle_dev_deg": 0.12287394205729167,
+        "marker_size_px": 104.9721883916128
+      }
+    },
+    "moire1.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.8470301057770545,
+      "exact_match": 0.5601851851851852,
+      "complete_record": 0.0,
+      "group_record": 0.4791666666666667,
+      "missing_rate": 0.06481481481481481,
+      "rejection_rate": 0.3101851851851852,
+      "accepted_exact": 0.5503355704697986,
+      "confident_incorrect_rate": 0.018518518518518517,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.195209999958934,
+        "p95": 14.91113500009078,
+        "p99": 16.983355850072712
+      },
+      "frame_ms": {
+        "p50": 253.04100899995774,
+        "p95": 281.8746053499581,
+        "p99": 284.4712314699882
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9342560553633218,
+          "exact": 0.7023809523809523
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.770940170940171,
+          "exact": 0.25
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7575757575757576,
+          "exact": 0.7333333333333333
+        }
+      },
+      "axis": "moire",
+      "quality_mean": {
+        "edge_rise_px": 3.4536743238507297,
+        "edge_contrast": 116.76346032565073,
+        "ramp_distinguishable_steps": 10.916666666666666,
+        "ramp_black_level": 2.355609734853109,
+        "ramp_white_level": 151.83937708536783,
+        "moire_lowfreq_rms": 10.25656803448995,
+        "grid_residual_contrast": 46.7773642539978,
+        "glare_fraction": 0.01025787037037037,
+        "mae_vs_reference": 46.87944523493449,
+        "mean_luma": 65.0177640914917,
+        "clipped_high_fraction": 4.490740740740741e-05,
+        "clipped_low_fraction": 0.04901412037037037
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7494178776662014,
+        "keystone_h": 0.998088151216507,
+        "keystone_v": 0.9994541009267172,
+        "aspect_ratio_error": 0.002141276995340983,
+        "max_corner_angle_dev_deg": 0.4695078531901042,
+        "marker_size_px": 99.06382041165465
+      }
+    },
+    "blur1.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.983726606997559,
+      "exact_match": 0.9074074074074074,
+      "complete_record": 0.16666666666666666,
+      "group_record": 0.8611111111111112,
+      "missing_rate": 0.05555555555555555,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9506172839506173,
+      "confident_incorrect_rate": 0.027777777777777776,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.05099750006866,
+        "p95": 19.704960500064317,
+        "p99": 19.994190349871133
+      },
+      "frame_ms": {
+        "p50": 213.24051399994914,
+        "p95": 293.1251334499848,
+        "p99": 298.55816588999915
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9863247863247864,
+          "exact": 0.8888888888888888
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8181818181818181,
+          "exact": 0.8
+        }
+      },
+      "axis": "blur",
+      "quality_mean": {
+        "edge_rise_px": 3.98865027851414,
+        "edge_contrast": 211.28669733975462,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 254.9855702718099,
+        "moire_lowfreq_rms": 2.7579562490185103,
+        "grid_residual_contrast": 8.86788535118103,
+        "glare_fraction": 0.014186053240740742,
+        "mae_vs_reference": 4.891128698984782,
+        "mean_luma": 108.69806226094563,
+        "clipped_high_fraction": 0.1036002314814815,
+        "clipped_low_fraction": 0.038432060185185184
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499453900788988,
+        "keystone_h": 0.9999842047691345,
+        "keystone_v": 0.999987949927648,
+        "aspect_ratio_error": 8.533398310343425e-05,
+        "max_corner_angle_dev_deg": 0.012091954549153646,
+        "marker_size_px": 104.67471079942554
+      }
+    },
+    "blur2.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9902359641985354,
+      "exact_match": 0.9444444444444444,
+      "complete_record": 0.3333333333333333,
+      "group_record": 0.9166666666666666,
+      "missing_rate": 0.032407407407407406,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.009259259259259259,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.456251499907921,
+        "p95": 12.640111999985493,
+        "p99": 16.53794009995408
+      },
+      "frame_ms": {
+        "p50": 203.32203899999968,
+        "p95": 217.03198914997301,
+        "p99": 218.39587783010757
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8939393939393939,
+          "exact": 0.8833333333333333
+        }
+      },
+      "axis": "blur",
+      "quality_mean": {
+        "edge_rise_px": 6.88832752637817,
+        "edge_contrast": 207.29102883843595,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.007124819792807102,
+        "ramp_white_level": 254.0,
+        "moire_lowfreq_rms": 3.7602633088827133,
+        "grid_residual_contrast": 7.920105367898941,
+        "glare_fraction": 0.022402835648148146,
+        "mae_vs_reference": 7.66816246509552,
+        "mean_luma": 108.43350791931152,
+        "clipped_high_fraction": 0.07459004629629629,
+        "clipped_low_fraction": 0.03022702546296296
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7498682705332921,
+        "keystone_h": 0.9999902099370956,
+        "keystone_v": 1.0000216712554295,
+        "aspect_ratio_error": 0.00021098057428995767,
+        "max_corner_angle_dev_deg": 0.010648727416992188,
+        "marker_size_px": 104.2431199236629
+      }
+    },
+    "blur3.5": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9406021155410903,
+      "exact_match": 0.7962962962962963,
+      "complete_record": 0.0,
+      "group_record": 0.6944444444444444,
+      "missing_rate": 0.05092592592592592,
+      "rejection_rate": 0.26851851851851855,
+      "accepted_exact": 0.8037974683544303,
+      "confident_incorrect_rate": 0.023148148148148147,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.591585500013935,
+        "p95": 12.210827999922458,
+        "p99": 14.0535933001388
+      },
+      "frame_ms": {
+        "p50": 199.35834100010652,
+        "p95": 207.9915913999116,
+        "p99": 209.65266707986984
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.8905982905982905,
+          "exact": 0.5138888888888888
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8636363636363636,
+          "exact": 0.85
+        }
+      },
+      "axis": "blur",
+      "quality_mean": {
+        "edge_rise_px": 11.015324516204856,
+        "edge_contrast": 192.07820562435504,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.6533188968896866,
+        "ramp_white_level": 253.4749272664388,
+        "moire_lowfreq_rms": 4.078984692692757,
+        "grid_residual_contrast": 9.273280749718348,
+        "glare_fraction": 0.03182748842592593,
+        "mae_vs_reference": 11.077317158381144,
+        "mean_luma": 108.23904863993327,
+        "clipped_high_fraction": 0.038769965277777776,
+        "clipped_low_fraction": 0.018362731481481483
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7497435950427113,
+        "keystone_h": 0.9999987334012985,
+        "keystone_v": 1.0000209758679073,
+        "aspect_ratio_error": 0.0004100203514099121,
+        "max_corner_angle_dev_deg": 0.011512120564778646,
+        "marker_size_px": 103.52965736651394
+      }
+    },
+    "ev-2.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9926769731489016,
+      "exact_match": 0.9583333333333334,
+      "complete_record": 0.4166666666666667,
+      "group_record": 0.9375,
+      "missing_rate": 0.018518518518518517,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.018518518518518517,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.436146499931965,
+        "p95": 11.942746500039902,
+        "p99": 13.197535800009062
+      },
+      "frame_ms": {
+        "p50": 198.56893249993846,
+        "p95": 211.4956262499504,
+        "p99": 221.67709644992783
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.9393939393939394,
+          "exact": 0.9333333333333333
+        }
+      },
+      "axis": "exposure",
+      "quality_mean": {
+        "edge_rise_px": 1.8878576749277654,
+        "edge_contrast": 114.09649409471392,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 135.0,
+        "moire_lowfreq_rms": 1.5509310414393742,
+        "grid_residual_contrast": 26.00256832440694,
+        "glare_fraction": 0.0032799768518518516,
+        "mae_vs_reference": 52.6504103342692,
+        "mean_luma": 57.3986177444458,
+        "clipped_high_fraction": 0.0,
+        "clipped_low_fraction": 0.04431493055555555
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.749976762190384,
+        "keystone_h": 1.0000010629494984,
+        "keystone_v": 1.000007078051567,
+        "aspect_ratio_error": 3.707408905029297e-05,
+        "max_corner_angle_dev_deg": 0.012854894002278646,
+        "marker_size_px": 104.85625591894136
+      }
+    },
+    "ev-1.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9804719283970708,
+      "exact_match": 0.8888888888888888,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8333333333333334,
+      "missing_rate": 0.08796296296296297,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.009259259259259259,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 11.988794499984579,
+        "p95": 14.482157000088591,
+        "p99": 17.18695270016041
+      },
+      "frame_ms": {
+        "p50": 215.94296799992208,
+        "p95": 236.32497069997953,
+        "p99": 239.41819973996644
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7121212121212122,
+          "exact": 0.6833333333333333
+        }
+      },
+      "axis": "exposure",
+      "quality_mean": {
+        "edge_rise_px": 1.8759439409873726,
+        "edge_contrast": 155.58674607269808,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 186.0,
+        "moire_lowfreq_rms": 2.1387103274464607,
+        "grid_residual_contrast": 35.373322327931724,
+        "glare_fraction": 0.006105497685185184,
+        "mae_vs_reference": 31.663313388824463,
+        "mean_luma": 79.06033833821614,
+        "clipped_high_fraction": 0.0,
+        "clipped_low_fraction": 0.044132696759259266
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499718213995169,
+        "keystone_h": 0.9999895642201105,
+        "keystone_v": 1.0000026871760685,
+        "aspect_ratio_error": 4.335244496663412e-05,
+        "max_corner_angle_dev_deg": 0.007500966389973958,
+        "marker_size_px": 104.85636493458776
+      }
+    },
+    "ev+1.0": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9788445890968267,
+      "exact_match": 0.8796296296296297,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8194444444444444,
+      "missing_rate": 0.09259259259259259,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9629629629629629,
+      "confident_incorrect_rate": 0.013888888888888888,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.05110299986245,
+        "p95": 15.687786499995582,
+        "p99": 18.213661900006173
+      },
+      "frame_ms": {
+        "p50": 211.78413999996337,
+        "p95": 246.2809519499842,
+        "p99": 257.28874479004844
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9897435897435898,
+          "exact": 0.9166666666666666
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.696969696969697,
+          "exact": 0.6666666666666666
+        }
+      },
+      "axis": "exposure",
+      "quality_mean": {
+        "edge_rise_px": 1.689812759682854,
+        "edge_contrast": 226.27465600275198,
+        "ramp_distinguishable_steps": 9.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 1.6464104106028874,
+        "grid_residual_contrast": 55.3608390490214,
+        "glare_fraction": 0.014688136574074076,
+        "mae_vs_reference": 17.723844051361084,
+        "mean_luma": 124.84127807617188,
+        "clipped_high_fraction": 0.3092157407407407,
+        "clipped_low_fraction": 0.04406197916666666
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499423588099975,
+        "keystone_h": 0.999986007809639,
+        "keystone_v": 1.0000029951334,
+        "aspect_ratio_error": 8.03917646408081e-05,
+        "max_corner_angle_dev_deg": 0.013063430786132812,
+        "marker_size_px": 104.65612448525438
+      }
+    },
+    "jpeg60": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9869812855980472,
+      "exact_match": 0.9259259259259259,
+      "complete_record": 0.25,
+      "group_record": 0.8888888888888888,
+      "missing_rate": 0.05092592592592592,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.013888888888888888,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.149366999892663,
+        "p95": 13.514140999973279,
+        "p99": 16.08611509999491
+      },
+      "frame_ms": {
+        "p50": 217.42585399999825,
+        "p95": 226.09330719998297,
+        "p99": 229.52453983993337
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8333333333333334,
+          "exact": 0.8166666666666667
+        }
+      },
+      "axis": "jpeg",
+      "quality_mean": {
+        "edge_rise_px": 1.8983891377564879,
+        "edge_contrast": 212.42924764935216,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.2115800849472483,
+        "ramp_white_level": 254.85768381754556,
+        "moire_lowfreq_rms": 2.6377061754465103,
+        "grid_residual_contrast": 48.87509632110596,
+        "glare_fraction": 0.010105497685185186,
+        "mae_vs_reference": 3.4439294139544168,
+        "mean_luma": 108.74909591674805,
+        "clipped_high_fraction": 0.12358825231481481,
+        "clipped_low_fraction": 0.043484780092592594
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499769768271971,
+        "keystone_h": 0.9999815424283346,
+        "keystone_v": 0.9999960362911224,
+        "aspect_ratio_error": 2.6558836301167805e-05,
+        "max_corner_angle_dev_deg": 0.015175501505533854,
+        "marker_size_px": 104.85868186228923
+      }
+    },
+    "jpeg30": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9877949552481693,
+      "exact_match": 0.9305555555555556,
+      "complete_record": 0.3333333333333333,
+      "group_record": 0.8958333333333334,
+      "missing_rate": 0.046296296296296294,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9691358024691358,
+      "confident_incorrect_rate": 0.009259259259259259,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.113021499999377,
+        "p95": 12.728975500067463,
+        "p99": 14.107994799894634
+      },
+      "frame_ms": {
+        "p50": 212.16719400001693,
+        "p95": 218.05645825000965,
+        "p99": 220.55276524998362
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9914529914529915,
+          "exact": 0.9305555555555556
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8484848484848485,
+          "exact": 0.8333333333333334
+        }
+      },
+      "axis": "jpeg",
+      "quality_mean": {
+        "edge_rise_px": 1.9504742414182346,
+        "edge_contrast": 214.01119352711842,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.30546536669135094,
+        "ramp_white_level": 254.8190828959147,
+        "moire_lowfreq_rms": 3.6270095805327096,
+        "grid_residual_contrast": 49.03599182764689,
+        "glare_fraction": 0.01027800925925926,
+        "mae_vs_reference": 3.8666239976882935,
+        "mean_luma": 109.01307678222656,
+        "clipped_high_fraction": 0.11777743055555558,
+        "clipped_low_fraction": 0.04183107638888888
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499761977513514,
+        "keystone_h": 1.0000197192033131,
+        "keystone_v": 0.9999911884466807,
+        "aspect_ratio_error": 5.075335502624512e-05,
+        "max_corner_angle_dev_deg": 0.012554804484049479,
+        "marker_size_px": 104.8562192416341
+      }
+    },
+    "jpeg10": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9764035801464606,
+      "exact_match": 0.8657407407407407,
+      "complete_record": 0.16666666666666666,
+      "group_record": 0.7986111111111112,
+      "missing_rate": 0.041666666666666664,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.8765432098765432,
+      "confident_incorrect_rate": 0.05555555555555555,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.013706999937313,
+        "p95": 12.448966499846392,
+        "p99": 15.631111500090336
+      },
+      "frame_ms": {
+        "p50": 210.08492599992223,
+        "p95": 220.2032097500478,
+        "p99": 227.89604435015917
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9982698961937716,
+          "exact": 0.9880952380952381
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9675213675213675,
+          "exact": 0.7361111111111112
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8636363636363636,
+          "exact": 0.85
+        }
+      },
+      "axis": "jpeg",
+      "quality_mean": {
+        "edge_rise_px": 2.4234996441287673,
+        "edge_contrast": 216.9732649638803,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.6545815368493398,
+        "ramp_white_level": 254.76587295532227,
+        "moire_lowfreq_rms": 5.814502199490865,
+        "grid_residual_contrast": 49.18549648920695,
+        "glare_fraction": 0.010701967592592593,
+        "mae_vs_reference": 6.119065125783284,
+        "mean_luma": 107.20190747578938,
+        "clipped_high_fraction": 0.05333859953703704,
+        "clipped_low_fraction": 0.03866290509259259
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.7499483908723775,
+        "keystone_h": 0.9999707738558451,
+        "keystone_v": 0.999916265408198,
+        "aspect_ratio_error": 0.00012339651584625244,
+        "max_corner_angle_dev_deg": 0.018526077270507812,
+        "marker_size_px": 104.84009252568744
+      }
+    },
+    "scale0.5": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9788445890968267,
+      "exact_match": 0.8796296296296297,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.8194444444444444,
+      "missing_rate": 0.08796296296296297,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9567901234567902,
+      "confident_incorrect_rate": 0.013888888888888888,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.121450499989805,
+        "p95": 12.738375000083124,
+        "p99": 13.081050950165716
+      },
+      "frame_ms": {
+        "p50": 209.80116900000212,
+        "p95": 211.90394660001175,
+        "p99": 211.97942772002307
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9880341880341881,
+          "exact": 0.9027777777777778
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7121212121212122,
+          "exact": 0.6833333333333333
+        }
+      },
+      "axis": "smallscale",
+      "quality_mean": {
+        "edge_rise_px": 2.5592927571490987,
+        "edge_contrast": 212.61159557390206,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 14.1879852861166,
+        "grid_residual_contrast": 35.88663231333097,
+        "glare_fraction": 0.010873032407407406,
+        "mae_vs_reference": 3.6361396114031472,
+        "mean_luma": 108.8761380513509,
+        "clipped_high_fraction": 0.12924311342592595,
+        "clipped_low_fraction": 0.043225578703703714
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.49997469475780626,
+        "keystone_h": 0.9999960362911224,
+        "keystone_v": 0.9999974618355433,
+        "aspect_ratio_error": 7.54396120707194e-05,
+        "max_corner_angle_dev_deg": 0.01700909932454427,
+        "marker_size_px": 69.80463470736524
+      }
+    },
+    "scale0.35": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9755899104963385,
+      "exact_match": 0.8611111111111112,
+      "complete_record": 0.08333333333333333,
+      "group_record": 0.7916666666666666,
+      "missing_rate": 0.08333333333333333,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.9259259259259259,
+      "confident_incorrect_rate": 0.027777777777777776,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.017901499916661,
+        "p95": 14.59395325002788,
+        "p99": 17.336738249980495
+      },
+      "frame_ms": {
+        "p50": 209.34461050012487,
+        "p95": 236.0052632999782,
+        "p99": 242.12259825993215
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 1.0,
+          "exact": 1.0
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9794871794871794,
+          "exact": 0.8333333333333334
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.7272727272727273,
+          "exact": 0.7
+        }
+      },
+      "axis": "smallscale",
+      "quality_mean": {
+        "edge_rise_px": 3.3832685941126024,
+        "edge_contrast": 212.29859964453615,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 31.148416996002197,
+        "grid_residual_contrast": 44.29759979248047,
+        "glare_fraction": 0.014225694444444444,
+        "mae_vs_reference": 4.443124334017436,
+        "mean_luma": 108.8519229888916,
+        "clipped_high_fraction": 0.12436730324074073,
+        "clipped_low_fraction": 0.041707118055555555
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.3499580203900224,
+        "keystone_h": 0.9999704410632452,
+        "keystone_v": 0.9999924600124359,
+        "aspect_ratio_error": 0.00014156103134155273,
+        "max_corner_angle_dev_deg": 0.04234949747721354,
+        "marker_size_px": 48.75157026462937
+      }
+    },
+    "scale0.25": {
+      "n_frames": 12,
+      "n_fields": 216,
+      "char_acc": 0.9438567941415785,
+      "exact_match": 0.7175925925925926,
+      "complete_record": 0.0,
+      "group_record": 0.6041666666666666,
+      "missing_rate": 0.05092592592592592,
+      "rejection_rate": 0.25,
+      "accepted_exact": 0.691358024691358,
+      "confident_incorrect_rate": 0.06018518518518518,
+      "calib_fail_rate": 0.0,
+      "id_fail_rate": 0.0,
+      "ocr_error_rate": 0.0,
+      "crop_ms": {
+        "p50": 12.02117750005982,
+        "p95": 17.042828499882035,
+        "p99": 23.17772090001424
+      },
+      "frame_ms": {
+        "p50": 206.25369050003428,
+        "p95": 283.1238540000413,
+        "p99": 288.3372732001226
+      },
+      "by_kind": {
+        "amount": {
+          "n": 84,
+          "char_acc": 0.9619377162629758,
+          "exact": 0.75
+        },
+        "name": {
+          "n": 72,
+          "char_acc": 0.9384615384615385,
+          "exact": 0.5972222222222222
+        },
+        "rank": {
+          "n": 60,
+          "char_acc": 0.8333333333333334,
+          "exact": 0.8166666666666667
+        }
+      },
+      "axis": "smallscale",
+      "quality_mean": {
+        "edge_rise_px": 4.491183263252702,
+        "edge_contrast": 211.26988662424037,
+        "ramp_distinguishable_steps": 11.0,
+        "ramp_black_level": 0.0,
+        "ramp_white_level": 255.0,
+        "moire_lowfreq_rms": 15.667702734470367,
+        "grid_residual_contrast": 39.40925224622091,
+        "glare_fraction": 0.016364699074074073,
+        "mae_vs_reference": 5.411346793174744,
+        "mean_luma": 108.70032183329265,
+        "clipped_high_fraction": 0.11870949074074073,
+        "clipped_low_fraction": 0.04022447916666667
+      },
+      "geometry_mean": {
+        "px_per_canvas_px": 0.24996067350875287,
+        "keystone_h": 0.999918927748998,
+        "keystone_v": 1.000008260210355,
+        "aspect_ratio_error": 0.000219653050104777,
+        "max_corner_angle_dev_deg": 0.07625516255696614,
+        "marker_size_px": 34.75799262042117
+      }
+    }
+  },
+  "disclaimer": "SIMULATED degradations. Not physical-camera or GGPoker accuracy. Latency/memory are from this machine, not the target M3."
+}

@@ -1,0 +1,17 @@
+{
+  "session_id": "A-train-1",
+  "date": "2026-12-05",
+  "source": "controlled-fixture",
+  "camera_model": "iPhone <model>, iOS <version>",
+  "capture_mode": "native-camera-app",
+  "lens": "1x main",
+  "format": "HEIC photos, HEVC 4K30 video",
+  "display_device": "<monitor model>",
+  "display_resolution": "<W>x<H> native",
+  "display_brightness_pct": 100,
+  "refresh_hz": 60,
+  "ambient_lighting": "<room lights on / dim / dark>",
+  "mount": "tripod",
+  "ae_af_locked": true,
+  "notes": "lamp position for glare blocks, anything unusual"
+}

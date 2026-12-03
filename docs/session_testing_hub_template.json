@@ -1,0 +1,28 @@
+{
+  "session_id": "B-train-1",
+  "date": "2026-12-08",
+  "source": "testing-hub",
+  "camera_model": "iPhone <model>, iOS <version>",
+  "capture_mode": "native-camera-app",
+  "lens": "1x main",
+  "format": "HEIC photos, HEVC 4K30 video, PNG screenshots",
+  "display_device": "<monitor model>",
+  "display_resolution": "<W>x<H> native",
+  "display_brightness_pct": 100,
+  "refresh_hz": 60,
+  "ambient_lighting": "<room lights on>",
+  "mount": "tripod",
+  "ae_af_locked": true,
+  "provenance": {
+    "authorization_ref": "RA-2026-001",
+    "support_ticket": "SUP-2026-847291-TRX",
+    "scope": "Testing Hub only; camera and HDMI/UVC capture, OCR, decision-engine evaluation",
+    "environment": "Testing Hub",
+    "recorded_by": "Kevin Wang (Tester account)",
+    "recording_date": "2026-12-08",
+    "public_games": false,
+    "contains_other_users_private_info": false,
+    "authorization_valid_through": "2027-06-03"
+  },
+  "notes": ""
+}
