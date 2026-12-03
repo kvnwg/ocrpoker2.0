@@ -68,11 +68,56 @@ def _add_pipeline_args(p, modes_default):
     p.add_argument("--modes", default=modes_default)
 
 
+def _doctor() -> int:
+    """Installation check, including one read per available engine on a clean generated card."""
+    import platform
+
+    import cv2
+    import numpy
+
+    from . import fixtures as F
+    from . import layout as L
+    from .capture import HEIC
+    from .ocr import ENGINES, PREPROCESSORS, get_engine, normalize
+    print(f"python {platform.python_version()} on {platform.platform()} ({platform.machine()})")
+    print(f"opencv {cv2.__version__}, numpy {numpy.__version__}, iPhone HEIC photos: "
+          f"{'yes' if HEIC else 'NO (pip install pillow-heif)'}")
+    region = next(r for r in L.SCORED_REGIONS if r.name == "pot")
+    crop = F.render(0)[region.y:region.y + region.h, region.x:region.x + region.w]
+    truth = F.ground_truth(0)["pot"]
+    usable = 0
+    for name in ENGINES:
+        e = get_engine(name)
+        ok, msg = e.available()
+        if not ok:
+            print(f"  {name:13s} not installed ({msg})")
+            continue
+        try:
+            e.load()
+            text, conf = e.recognize(PREPROCESSORS["basic"](crop), "amount")
+            read = normalize("amount", text)
+            print(f"  {name:13s} ok, version {e.version()}: read {read!r} (truth {truth!r}, confidence {conf:.2f})")
+            usable += 1
+        except Exception as ex:  # noqa: BLE001
+            print(f"  {name:13s} installed but failed: {ex!r}")
+    print("Ready." if HEIC and usable else "Something is missing: see the lines above.")
+    return 0 if HEIC and usable else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="ocrbench")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("devices", help="probe attached cameras / UVC capture devices")
+    sub.add_parser("doctor", help="check the install: libraries, HEIC, OCR engines, one test read per engine")
+
+    p = sub.add_parser("pilot-setup", help="create the Pilot-0 session folders, shot list and session.json")
+    p.add_argument("--session", default="A-pilot-0")
+    p.add_argument("--root", default=str(REPO / "sessions"))
+
+    p = sub.add_parser("pilot-check", help="check Pilot-0 photos before sending (no OCR)")
+    p.add_argument("--session", default="A-pilot-0")
+    p.add_argument("--root", default=str(REPO / "sessions"))
 
     p = sub.add_parser("export-fixtures", help="write fixture PNGs + ground-truth manifest")
     p.add_argument("--ids", default="0-9", help="e.g. '0-5' or '0-5,ladder:0-2'")
@@ -164,6 +209,19 @@ def main(argv=None) -> int:
 
     a = ap.parse_args(argv)
 
+    if a.cmd == "doctor":
+        return _doctor()
+    if a.cmd == "pilot-setup":
+        from .pilot import setup_session
+        sdir = setup_session(Path(a.root), a.session)
+        print((sdir / "SHOTLIST.md").read_text())
+        print(f"Folders created under {sdir / 'photos'}. The shot list above is also saved in {sdir / 'SHOTLIST.md'}.")
+        return 0
+    if a.cmd == "pilot-check":
+        from .pilot import check_session, render_check
+        rep = check_session(Path(a.root), a.session)
+        print(render_check(rep))
+        return 0 if rep["ready"] else 1
     if a.cmd == "devices":
         from .capture import list_devices
         print(json.dumps(list_devices(), indent=1))

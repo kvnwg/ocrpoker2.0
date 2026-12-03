@@ -13,19 +13,19 @@ Purpose: (1) do the corner markers and the id strip survive real iPhone photos; 
 ### What you need
 iPhone on a tripod or phone clamp (a stack of books is fine), tape measure, the M3 Mac (or any monitor you control), one desk lamp. Note the display model and its resolution setting (System Settings > Displays) for session.json. Turn off True Tone and Night Shift; brightness about 75-100%.
 
-### Show the cards (on the Mac, in the repo)
+### Set up the Mac (once, about 5 minutes)
+In Terminal:
 ```
-pip install -e . pillow-heif
-ocrbench export-fixtures --ids "0-5,ladder:0-2" --out sessions/A-pilot-0/fixtures
-ocrbench display --ids "0-5,ladder:0-2" --manual --log sessions/A-pilot-0/display_log.jsonl
+git clone https://github.com/kvnwg/ocrpoker2.0 && cd ocrpoker2.0
+bash scripts/setup_mac.sh
 ```
-`--manual` shows one card at a time; press any key for the next card, `q` to quit. Run the display command again whenever a block needs cards from the start. There are 6 table cards (0-5) followed by 3 ladder cards (ladder 0-2).
+It installs Tesseract (via Homebrew; if Homebrew is missing it prints the one command to install it), a Python environment with iPhone HEIC support and Apple Vision, checks that every engine can read a test card (`ocrbench doctor`), and creates `sessions/A-pilot-0/` with one folder per block plus `SHOTLIST.md`, the step-by-step list below with the exact command that shows each block's cards. In every new Terminal window, run `source .venv/bin/activate` first.
 
 ### iPhone settings
 Native Camera app, Photo mode, 1x lens, HEIC (Settings > Camera > Formats > High Efficiency), Live Photo off, Night mode off, flash off. Every corner marker of the card must be inside the frame. Do not retake blurry photos: they are data.
 
 ### Shot list
-Make one folder per block on the Mac with exactly these names (the names carry the setup into the results). Pilot-0 uses a shorter form of the section 2 pattern: it adds `mount-` and leaves out `bright-` and `scale-`, which means brightness as noted in session.json and scale 1.0. Any `key-value` tokens joined by `_` are parsed, so both forms work.
+The setup script creates these folders for you (the names carry the setup into the results). Pilot-0 uses a shorter form of the section 2 pattern: it adds `mount-` and leaves out `bright-` and `scale-`, which means brightness as noted in session.json and scale 1.0. Any `key-value` tokens joined by `_` are parsed, so both forms work.
 
 | Block | Folder name | Setup | Cards | Photos |
 |---|---|---|---|---|
@@ -42,12 +42,16 @@ Video: `V1-static-unlocked-4k30.mov`, 20 seconds of table card 0 at 40 cm on the
 
 Also take one photo of the whole setup (phone, screen, lamp) for the record; name it `rig.heic` and keep it outside the block folders.
 
-### Hand it over
-Transfer with AirDrop ("All Photos Data" on) or a USB cable (Image Capture, unmodified originals). Do not send through Messages, WhatsApp or email; they recompress. Then either:
-- **Send them to me** (attach the folder as a zip in chat, or connect the folder with "Add folder" in the Claude desktop app). I ingest, evaluate Tesseract and RapidOCR, and report. Apple Vision needs your Mac, so I will give you one command for it.
-- **Or run it yourself on the Mac:**
+### Check, then hand it over
+Copy the photos into the block folders (AirDrop with "All Photos Data" on, or a USB cable with Image Capture; not Messages, WhatsApp or email, which recompress), and the video into `videos`. Then run:
 ```
-cp docs/session_template.json sessions/A-pilot-0/session.json   # then edit: session_id A-pilot-0, your iPhone model, display, lighting
+ocrbench pilot-check
+```
+It reads every photo (no OCR, a few seconds), confirms each folder has the right cards, and flags missing photos, cards in the wrong folder and photos where a card corner is cut off. Fix any CHECK lines it prints; when it says READY TO SEND:
+- **Preferred:** in the Claude desktop app, connect the `sessions/A-pilot-0` folder with "Add folder" and tell me. I ingest it, evaluate Tesseract and RapidOCR, and report; Apple Vision has to run on your Mac, so I will give you one command for it.
+- **Or** compress the folder (right-click > Compress) and attach the zip, if it is within the chat upload limit (32 HEIC photos plus a 4K video can exceed it; the folder connection has no such limit).
+- **Or** run the evaluation yourself:
+```
 ocrbench ingest --src sessions/A-pilot-0/photos --session-json sessions/A-pilot-0/session.json --split train
 ocrbench validate-dataset
 ocrbench eval-physical --engine tesseract+wl --session datasets/physical/A-pilot-0 --out results/runs/pilot0_tesseract-wl
@@ -55,7 +59,6 @@ ocrbench eval-physical --engine rapidocr-rec --session datasets/physical/A-pilot
 ocrbench eval-physical --engine applevision --session datasets/physical/A-pilot-0 --out results/runs/pilot0_applevision
 ocrbench report results/runs/pilot0_tesseract-wl results/runs/pilot0_rapidocr-rec results/runs/pilot0_applevision --compare
 ```
-(Apple Vision needs `pip install pyobjc-framework-Vision`; Tesseract needs `brew install tesseract`.)
 
 ### What Pilot-0 decides
 - If calibration or id decoding fails on more than a few photos: fix the cards (marker size, quiet zones, id strip) before any further shooting.

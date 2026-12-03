@@ -1,0 +1,180 @@
+"""Pilot-0 helpers: create the session folders with exact names, and check the photos before
+they are sent (counts per block, which card each photo shows, framing problems).
+
+The check runs only marker detection and id decoding (no OCR), so it is quick on the Mac.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+from collections import Counter
+from pathlib import Path
+
+from . import calibration as C
+from . import fixtures as F
+from .capture import iter_images, load_image
+
+T = "table"
+LD = "ladder"
+
+
+def _cards(spec: str) -> list:
+    out = []
+    for tok in spec.split(","):
+        fam, _, rng = tok.rpartition(":")
+        a, _, b = rng.partition("-")
+        out += [(fam or T, i) for i in range(int(a), int(b or a) + 1)]
+    return out
+
+
+PILOT0 = [
+    {"block": "A baseline", "folder": "dist-40_yaw-0_light-room_lock-on_mount-tripod", "cards": "0-5,ladder:0-2",
+     "how": "Tripod, phone square to the screen, 40 cm from screen to lens. Tap and hold the middle of the card "
+            "until AE/AF LOCK appears."},
+    {"block": "B distance 70", "folder": "dist-70_yaw-0_light-room_lock-on_mount-tripod", "cards": "0-2,ladder:0",
+     "how": "As A, 70 cm."},
+    {"block": "B distance 110", "folder": "dist-110_yaw-0_light-room_lock-on_mount-tripod", "cards": "0-2,ladder:0",
+     "how": "As A, 110 cm."},
+    {"block": "C angle 30", "folder": "dist-40_yaw-30_light-room_lock-on_mount-tripod", "cards": "0-2,ladder:1",
+     "how": "As A, but move the phone sideways so it looks at the screen at about 30 degrees, lens still 40 cm "
+            "from the middle of the screen."},
+    {"block": "C angle 45", "folder": "dist-40_yaw-45_light-room_lock-on_mount-tripod", "cards": "0-2,ladder:1",
+     "how": "As C, about 45 degrees."},
+    {"block": "D glare", "folder": "dist-40_yaw-0_light-glare_lock-on_mount-tripod", "cards": "3-5",
+     "how": "As A, with a desk lamp placed so its reflection crosses part of the card."},
+    {"block": "E handheld", "folder": "dist-40_yaw-0_light-room_lock-off_mount-hand", "cards": "3-5,ladder:2",
+     "how": "Hold the phone, no lock. Tap the card once to focus and shoot, like a normal photo."},
+]
+VIDEO_HINT = ("Video: 20 seconds of table card 0 at 40 cm on the tripod, no AE/AF lock "
+              "(4K at 30 fps). Save it in the `videos` folder.")
+
+
+def _ids_arg(cards: list) -> str:
+    parts, by_fam = [], {}
+    for fam, i in cards:
+        by_fam.setdefault(fam, []).append(i)
+    for fam, ids in by_fam.items():
+        rng = f"{min(ids)}-{max(ids)}" if len(ids) > 1 else str(ids[0])
+        parts.append(rng if fam == T else f"{fam}:{rng}")
+    return ",".join(parts)
+
+
+def _card_name(fam: str, i: int) -> str:
+    return f"table {i}" if fam == T else f"ladder {i}"
+
+
+def setup_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0) -> Path:
+    """Create sessions/<id>/photos/<block folders>, videos/, fixtures/, session.json and SHOTLIST.md."""
+    from .display import export_fixtures
+    sdir = Path(root) / session_id
+    photos = sdir / "photos"
+    for b in plan:
+        (photos / b["folder"]).mkdir(parents=True, exist_ok=True)
+    (photos / "videos").mkdir(parents=True, exist_ok=True)
+    all_cards = sorted({c for b in plan for c in _cards(b["cards"])}, key=lambda c: (c[0] != T, c[1]))
+    export_fixtures(all_cards, sdir / "fixtures")
+    meta_path = sdir / "session.json"
+    if not meta_path.exists():
+        meta_path.write_text(json.dumps({
+            "session_id": session_id, "date": _dt.date.today().isoformat(), "source": "controlled-fixture",
+            "camera_model": "iPhone (model and iOS version: tell Claude, or edit here)",
+            "capture_mode": "native-camera-app", "lens": "1x main", "format": "HEIC photos, HEVC video",
+            "display_device": "Mac built-in display (or the monitor used)", "display_resolution": "as set in System Settings",
+            "display_brightness_pct": 100, "refresh_hz": 60, "ambient_lighting": "room lights on",
+            "mount": "tripod (blocks A-D), handheld (block E)", "ae_af_locked": True,
+            "notes": "",
+        }, indent=2))
+    lines = [f"# {session_id} shot list", "",
+             "One terminal command per block shows that block's cards full screen. Press any key for the next "
+             "card; press q to stop. Take one photo per card, keeping all four black corner squares inside the photo.",
+             "Before you start: True Tone and Night Shift off, brightness 75-100%. Camera app: Photo mode, 1x, "
+             "Live Photo off, flash off.", ""]
+    total = 0
+    for b in plan:
+        cards = _cards(b["cards"])
+        total += len(cards)
+        lines += [f"## {b['block']} ({len(cards)} photos)", "",
+                  f"- Save photos in: `photos/{b['folder']}/`",
+                  f"- Setup: {b['how']}",
+                  f"- Cards: {', '.join(_card_name(*c) for c in cards)}",
+                  f"- Show them: `ocrbench display --ids \"{_ids_arg(cards)}\" --manual`", ""]
+    lines += [f"Total: {total} photos.", "", VIDEO_HINT, "",
+              "Also take one photo of the whole setup (phone, screen, lamp) and save it in `photos/` as `rig`.", "",
+              "When done: `ocrbench pilot-check` tells you whether anything is missing."]
+    (sdir / "SHOTLIST.md").write_text("\n".join(lines) + "\n")
+    return sdir
+
+
+def _identify(path: Path) -> dict:
+    try:
+        img = load_image(path)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"cannot open ({e})", "markers": 0}
+    cal = C.calibrate(img)
+    if not cal.ok:
+        return {"ok": False, "markers": cal.n_markers, "family": cal.family}
+    import cv2
+    fid = F.decode_id_from_canonical(cv2.cvtColor(C.warp_to_canonical(img, cal.H), cv2.COLOR_BGR2GRAY))
+    return {"ok": fid is not None, "markers": cal.n_markers, "family": cal.family, "fid": fid,
+            "camera_px_per_card_px": cal.metrics.get("px_per_canvas_px")}
+
+
+def check_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0) -> dict:
+    """Per block: photo count vs expected, cards identified, cards missing, photos not identified."""
+    photos = Path(root) / session_id / "photos"
+    report = {"session": session_id, "blocks": [], "problems": 0, "warnings": 0}
+    known = {b["folder"] for b in plan} | {"videos"}
+    for b in plan:
+        exp = Counter(_cards(b["cards"]))
+        folder = photos / b["folder"]
+        imgs = list(iter_images(folder)) if folder.exists() else []
+        got, unread = Counter(), []
+        for p in imgs:
+            r = _identify(p)
+            if r["ok"]:
+                got[(r["family"], r["fid"])] += 1
+            else:
+                unread.append({"file": p.name, **r})
+        missing = exp - got
+        extra = got - exp
+        entry = {"block": b["block"], "folder": b["folder"], "photos": len(imgs), "expected": sum(exp.values()),
+                 "identified": sum(got.values()), "missing_cards": [_card_name(*c) for c in missing.elements()],
+                 "extra_cards": [_card_name(*c) for c in extra.elements()], "not_identified": unread}
+        # Missing cards are a problem only if no unidentified photo could account for them.
+        if len(imgs) < sum(exp.values()):
+            report["problems"] += 1
+        elif missing and len(unread) < sum(missing.values()):
+            report["problems"] += 1
+        if unread or extra:
+            report["warnings"] += 1
+        report["blocks"].append(entry)
+    vids = [p for p in (photos / "videos").glob("*") if p.suffix.lower() in (".mov", ".mp4", ".m4v")] \
+        if (photos / "videos").exists() else []
+    report["videos"] = [p.name for p in vids]
+    if not vids:
+        report["problems"] += 1
+    report["unknown_folders"] = sorted(p.name for p in photos.iterdir() if p.is_dir() and p.name not in known) \
+        if photos.exists() else []
+    report["ready"] = report["problems"] == 0
+    return report
+
+
+def render_check(rep: dict) -> str:
+    out = [f"Pilot check for {rep['session']}", ""]
+    for b in rep["blocks"]:
+        status = "ok" if b["photos"] >= b["expected"] and not b["missing_cards"] else "CHECK"
+        out.append(f"[{status}] {b['block']}: {b['photos']}/{b['expected']} photos, {b['identified']} cards identified")
+        if b["missing_cards"]:
+            out.append(f"      missing: {', '.join(b['missing_cards'])}")
+        if b["extra_cards"]:
+            out.append(f"      not expected here: {', '.join(b['extra_cards'])} (wrong folder or wrong card shown?)")
+        for u in b["not_identified"]:
+            why = u.get("error") or f"{u['markers']}/4 corner markers found"
+            out.append(f"      {u['file']}: card not identified ({why})")
+    out.append(f"[{'ok' if rep['videos'] else 'CHECK'}] video: {', '.join(rep['videos']) or 'none found in photos/videos/'}")
+    if rep["unknown_folders"]:
+        out.append(f"note: folders not in the shot list (ignored): {', '.join(rep['unknown_folders'])}")
+    out += ["", "Photos marked 'card not identified': if a corner of the card is cut off, retake that photo. "
+            "If it is only blurry or glary, keep it; that is data.", ""]
+    out.append("READY TO SEND." if rep["ready"] else "Not ready yet: fix the CHECK lines above, then run this again.")
+    return "\n".join(out)
