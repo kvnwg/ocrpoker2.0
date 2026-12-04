@@ -1,6 +1,14 @@
 # CLAUDE.md: OCRPoker 2.0 working rules
 
-Goal: measurable, reproducible recognition performance on actual iPhone camera imagery of controlled displays and of the authorized GGPoker Testing Hub. Synthetic and digital-screenshot results are supporting evidence only.
+Goal (Kevin, 2026-12-04): near-perfect OCR of the GGPoker Testing Hub interface through an iPhone camera, as fast and cheaply as possible, measured on independent authorized Testing Hub footage. Not a general OCR engine, not academic research.
+
+## Priority rules
+- Work backwards from the Testing Hub. Fixtures, synthetic data, engine comparisons and training are tools, not milestones.
+- Fix demonstrated recognition failures first. Stop benchmarking once the evidence supports a decision; drop experiments with diminishing returns.
+- Prefer automated data collection and labelling over manual work.
+- Before significant work, check for a faster, simpler or cheaper route. Optimise accuracy gained per hour and per dollar.
+- Minimise silent errors (wrong but confident) while keeping coverage high: abstaining beats guessing.
+- Train a custom model only if simpler approaches cannot reach the same accuracy.
 
 ## Research boundary (non-negotiable)
 - Poker-specific testing happens only inside the GGPoker **Testing Hub**, under RA-2026-001 / ticket SUP-2026-847291-TRX (window 2026-12-03 to 2027-06-03; confirm the executed document is on file).

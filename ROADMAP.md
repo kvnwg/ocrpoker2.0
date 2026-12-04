@@ -16,19 +16,20 @@ Order agreed on 2026-12-03 (ADR-001 amendments): M0, audit, M1, M2, Pilot-0, the
 | Pilot-0 protocol | written (docs/COLLECTION_PROTOCOL.md) |
 | Pilot-0 photos (25, full resolution, all four engines incl. Apple Vision) and video, video path (`video-eval`), HLG decode variant, text sharpness metric, contrast sweep, paired video vs photo | implemented; physical results preliminary (RESEARCH_LOG E013-E020) |
 
-## Next
-| Item | Depends on | Notes |
+## Next (GGPoker-first, 2026-12-04, RESEARCH_LOG E021)
+| Step | What | Why this and not something slower |
 |---|---|---|
-| PaddleOCR baseline | Mac install | adapter written, not run |
-| Engine and routing choice | physical train/val sessions | simulated ranking is a hypothesis only |
-| Calibration method choice | physical train/val sessions | compare with `ocrbench calib-compare` |
-| Apple Vision video rerun | adapter fix (E020) | `ocrbench video-eval --decode hlg-sdr --engines applevision --force` on the Mac |
-| Rig check on the bigger monitor | tripod | 15 s ladder video, 4K, HDR Video off; confirms the distance / 140 rule |
-| Track A sessions A-train-1, A-val-2, A-heldout-3 | Pilot-0 results | shot list adjusted from Pilot-0 |
-| Track B Testing Hub sessions | written answers on screenshots and hand-history export; Pilot-0 distance result | provenance enforced by `validate-dataset` |
+| 1. First Testing Hub capture | iPhone on tripod (4K, HDR Video off, digit height >= distance / 140) films the Testing Hub while the computer screen-records the same session; ArUco calibration card shown full screen for 5 s at start and end; hand-history export | Shows the real failures instead of guessing from fixtures; one sitting |
+| 2. Automatic labels | Calibration card gives a fixed screen-to-camera mapping (tripod does not move); time sync from screen changes; read each field on the clean screen recording (reference exact about 99%) and cross-check with the hand history; hand-check only where they disagree | No manual labelling of thousands of fields |
+| 3. Baseline on real footage | Existing engines on camera frames vs the labels, split by field type | Tells us what is actually broken |
+| 4. Fix the biggest failure first | Candidates, in rough order of cost: fixed region crops from a Testing Hub layout profile; card ranks by template matching instead of OCR; per-field engine routing; voting across video frames; consistency checks (amount format, names constant within a hand, pot arithmetic); abstain when unsure | Each is hours, not days |
+| 5. Independent test | A separate Testing Hub recording, never used for tuning | The success measure |
+| 6. Custom model | Only if 4 stalls; the automatic labels make training data cheap | Last resort |
+
+Paused (low value per hour now): more fixture sessions (A-train/val/heldout), PaddleOCR baseline, calibration-method choice, contrast sweeps on photos, the separate ladder rig check (folded into step 1). Apple Vision video rerun: results already on Kevin's Mac, push when convenient.
 
 ## Deferred until physical data justifies them (ADR-001 M3 to M7)
-Marker-free localizer scored against ArUco (needed before Testing Hub frames can run the full pipeline), out-of-process engine workers and the Swift Apple Vision worker, fixture families as data files, guided session runner with EXIF time matching, Testing Hub layout profiles. SQLite store dropped.
+Marker-free localizer (replaced for now by the per-session calibration card on a fixed tripod), out-of-process engine workers and the Swift Apple Vision worker, fixture families as data files, guided session runner with EXIF time matching. Testing Hub layout profiles move to Next, step 4. SQLite store dropped.
 
 ## Gated
 Custom model training only if measured physical results show existing engines plus preprocessing are insufficient on held-out sessions. Never trained on held-out data.
