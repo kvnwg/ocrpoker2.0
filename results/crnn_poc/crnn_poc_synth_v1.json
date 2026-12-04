@@ -1,0 +1,106 @@
+{
+ "trained": "2026-12-04 14:51",
+ "cards": 2000,
+ "train_crops": 34452,
+ "seed": 7,
+ "params": 2045698,
+ "log": [
+  {
+   "epoch": 1,
+   "loss": 3.8576702655799315,
+   "synthetic_val_exact": 0.020202020202020204,
+   "elapsed_s": 310.70698142051697
+  },
+  {
+   "epoch": 2,
+   "loss": 2.514166805485405,
+   "synthetic_val_exact": 0.117003367003367,
+   "elapsed_s": 467.4891583919525
+  },
+  {
+   "epoch": 3,
+   "loss": 1.3324568238202654,
+   "synthetic_val_exact": 0.4217171717171717,
+   "elapsed_s": 623.9989461898804
+  },
+  {
+   "epoch": 4,
+   "loss": 0.602165577077896,
+   "synthetic_val_exact": 0.6035353535353535,
+   "elapsed_s": 795.5542826652527
+  },
+  {
+   "epoch": 5,
+   "loss": 0.31054124826477264,
+   "synthetic_val_exact": 0.6868686868686869,
+   "elapsed_s": 959.5580296516418
+  },
+  {
+   "epoch": 6,
+   "loss": 0.20843781218436375,
+   "synthetic_val_exact": 0.7693602693602694,
+   "elapsed_s": 1120.3671638965607
+  },
+  {
+   "epoch": 7,
+   "loss": 0.15777354091617532,
+   "synthetic_val_exact": 0.813973063973064,
+   "elapsed_s": 1275.177309513092
+  },
+  {
+   "epoch": 8,
+   "loss": 0.1195374573763427,
+   "synthetic_val_exact": 0.8198653198653199,
+   "elapsed_s": 1435.4561383724213
+  },
+  {
+   "epoch": 9,
+   "loss": 0.09744896156996738,
+   "synthetic_val_exact": 0.8308080808080808,
+   "elapsed_s": 1593.7908446788788
+  },
+  {
+   "epoch": 10,
+   "loss": 0.07848793788325363,
+   "synthetic_val_exact": 0.8468013468013468,
+   "elapsed_s": 1754.3446984291077
+  },
+  {
+   "epoch": 11,
+   "loss": 0.0643612780725786,
+   "synthetic_val_exact": 0.8577441077441077,
+   "elapsed_s": 1917.2712268829346
+  },
+  {
+   "epoch": 12,
+   "loss": 0.05273488767947034,
+   "synthetic_val_exact": 0.8223905723905723,
+   "elapsed_s": 2072.7848196029663
+  },
+  {
+   "epoch": 13,
+   "loss": 0.045169277197407286,
+   "synthetic_val_exact": 0.8375420875420876,
+   "elapsed_s": 2220.2229616642
+  },
+  {
+   "epoch": 14,
+   "loss": 0.03959471227803169,
+   "synthetic_val_exact": 0.8585858585858586,
+   "elapsed_s": 2370.935861825943
+  },
+  {
+   "epoch": 15,
+   "loss": 0.036059264228249434,
+   "synthetic_val_exact": 0.8518518518518519,
+   "elapsed_s": 2541.5849759578705
+  },
+  {
+   "epoch": 16,
+   "loss": 0.034592773611423516,
+   "synthetic_val_exact": 0.8577441077441077,
+   "elapsed_s": 2701.7044339179993
+  }
+ ],
+ "source": "simulated (synthetic renders, random strings); no physical data"
+}

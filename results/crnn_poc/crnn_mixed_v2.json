@@ -1,0 +1,34 @@
+{
+ "trained": "2026-12-04 15:15",
+ "cards": 1500,
+ "train_crops": 33311,
+ "seed": 9,
+ "params": 2045698,
+ "log": [
+  {
+   "epoch": 1,
+   "loss": 0.18308080080215106,
+   "synthetic_val_exact": 0.8256467941507312,
+   "elapsed_s": 504.9439160823822
+  },
+  {
+   "epoch": 2,
+   "loss": 0.06557246877238934,
+   "synthetic_val_exact": 0.8830146231721034,
+   "elapsed_s": 799.3333585262299
+  },
+  {
+   "epoch": 3,
+   "loss": 0.03881231281394843,
+   "synthetic_val_exact": 0.8953880764904387,
+   "elapsed_s": 1086.1656370162964
+  },
+  {
+   "epoch": 4,
+   "loss": 0.02334899892750379,
+   "synthetic_val_exact": 0.9010123734533183,
+   "elapsed_s": 1322.9951796531677
+  }
+ ],
+ "source": "simulated (synthetic renders, random strings); no physical data"
+}
