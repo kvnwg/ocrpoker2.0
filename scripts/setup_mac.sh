@@ -26,6 +26,7 @@ fi
 
 echo "== Tesseract"
 brew list tesseract >/dev/null 2>&1 || brew install tesseract
+brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg   # video-eval --decode hlg-sdr
 
 echo "== Python"
 PY=""

@@ -49,7 +49,8 @@ PILOT0 = [
 ]
 VIDEO_HINT = ("Video: set up as block A (tripod, square on, 40 cm), start "
               "`ocrbench display --ids \"0-5,ladder:0-2\" --seconds 4`, lock AE/AF on the card, then record "
-              "4K at 30 fps until the last card has gone (about 40 s). Save it in the `videos` folder.")
+              "4K at 30 fps with HDR Video off (Settings > Camera > Record Video) until the last card has gone "
+              "(about 40 s). Save it in the `videos` folder.")
 
 
 def _ids_arg(cards: list) -> str:
@@ -198,12 +199,42 @@ def render_check(rep: dict) -> str:
 PILOT_EVAL_ENGINES = ("tesseract", "tesseract+wl", "rapidocr-rec", "applevision")
 
 
+def select_engines(engines: str = "auto") -> list | None:
+    """'auto': every Pilot engine that is available here. Otherwise a comma list, all of which must be
+    available. Prints what it skips or why it fails; returns None on failure."""
+    from .ocr import ENGINES, get_engine
+    if engines == "auto":
+        names, skipped = [], []
+        for n in PILOT_EVAL_ENGINES:
+            if n not in ENGINES:
+                continue
+            ok, msg = ENGINES[n]().available()
+            (names if ok else skipped).append(n if ok else (n, msg))
+        for n, msg in skipped:
+            print(f"Skipping {n}: {msg}")
+    else:
+        names = [e.strip() for e in engines.split(",") if e.strip()]
+        unknown = [n for n in names if n not in ENGINES]
+        if unknown:
+            print(f"Unknown engine(s): {', '.join(unknown)}. Known: {', '.join(ENGINES)}")
+            return None
+        bad = [(n, get_engine(n).available()) for n in names]
+        bad = [(n, a[1]) for n, a in bad if not a[0]]
+        if bad:
+            for n, msg in bad:
+                print(f"Engine {n} is not available: {msg}")
+            return None
+    if not names:
+        print("No engine is available. Run `ocrbench doctor`.")
+        return None
+    return names
+
+
 def pilot_eval(session: str, root, dataset, results, engines: str = "auto", force: bool = False) -> int:
     """Ingest a shot session once, run every available engine on it, write runs, reports and a comparison."""
     import json
     from . import dataset as DS
     from . import samples as S
-    from .ocr import ENGINES, get_engine
     from .pipeline import PipelineConfig, run
     from .report import compare_v1, render_v1
 
@@ -227,29 +258,8 @@ def pilot_eval(session: str, root, dataset, results, engines: str = "auto", forc
             print(f"  - {e}")
         return 1
 
-    if engines == "auto":
-        names, skipped = [], []
-        for n in PILOT_EVAL_ENGINES:
-            if n not in ENGINES:
-                continue
-            ok, msg = ENGINES[n]().available()
-            (names if ok else skipped).append(n if ok else (n, msg))
-        for n, msg in skipped:
-            print(f"Skipping {n}: {msg}")
-    else:
-        names = [e.strip() for e in engines.split(",") if e.strip()]
-        unknown = [n for n in names if n not in ENGINES]
-        if unknown:
-            print(f"Unknown engine(s): {', '.join(unknown)}. Known: {', '.join(ENGINES)}")
-            return 2
-        bad = [(n, get_engine(n).available()) for n in names]
-        bad = [(n, a[1]) for n, a in bad if not a[0]]
-        if bad:
-            for n, msg in bad:
-                print(f"Engine {n} is not available: {msg}")
-            return 2
-    if not names:
-        print("No engine is available. Run `ocrbench doctor`.")
+    names = select_engines(engines)
+    if names is None:
         return 2
 
     outs = {n: results / "runs" / f"{session.lower()}_{n.replace('+', '-')}" for n in names}

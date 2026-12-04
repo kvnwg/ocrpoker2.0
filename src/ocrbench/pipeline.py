@@ -137,7 +137,8 @@ def _geometric(s: Sample, image, oracle_H, mode: str, localize, recog, enhance, 
     if fr["fixture_id"] is None:
         fr["fixture_id"] = fid
     if mode == "pipeline":
-        fr["quality"] = Q.frame_quality(canon, F.render(gt_fid, family))
+        fr["quality"] = Q.frame_quality(canon, F.render(gt_fid, family), family,
+                                        (geom.metrics or {}).get("px_per_canvas_px"))
     rows, e_ms, r_ms = _recognize_fields(base, canon, gt_fid, fr["fixture_id"], family, recog, enhance, grammar)
     ms.update(enhance=e_ms, recognize=r_ms, frame=_ms(t0))
     return fr, rows, fid, family

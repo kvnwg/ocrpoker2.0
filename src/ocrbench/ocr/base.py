@@ -65,7 +65,16 @@ def prep_clahe(crop_bgr: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
 
 
-PREPROCESSORS = {"none": prep_none, "basic": prep_basic, "otsu": prep_otsu, "clahe": prep_clahe}
+def prep_stretch(crop_bgr: np.ndarray) -> np.ndarray:
+    """basic + linear contrast stretch: 1st percentile to black, 99th to white (E016 sweep)."""
+    g = _resize_pad(_polarity_fix(cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY))).astype(np.float32)
+    lo, hi = np.percentile(g, [1, 99])
+    g = np.clip((g - lo) * 255.0 / max(hi - lo, 1.0), 0, 255).astype(np.uint8)
+    return cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
+
+
+PREPROCESSORS = {"none": prep_none, "basic": prep_basic, "otsu": prep_otsu, "clahe": prep_clahe,
+                 "stretch": prep_stretch}
 
 
 # ---------- normalisation ----------

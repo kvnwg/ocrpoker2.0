@@ -112,15 +112,71 @@ def vs_reference(gray: np.ndarray, ref_gray: np.ndarray) -> dict:
     }
 
 
-def frame_quality(canon_bgr: np.ndarray, ref_bgr: np.ndarray | None = None) -> dict:
+def _edge_width(crop: np.ndarray) -> float:
+    """Edge width (canonical px) of the text in a crop: step height / steepest gradient.
+
+    For a step blurred to a 10-90% rise of w px, the peak gradient is about height / (0.8 w) for a
+    Gaussian-like blur, so height / peak gradient tracks w up to a constant. Height is the p95-p5
+    spread; the peak gradient is the 99th percentile of the Sobel magnitude, so a few noisy pixels do
+    not decide it. Strokes thinner than the blur lose height and gradient together, so the ratio stays
+    usable on small text."""
+    c = crop.astype(np.float32)
+    lo, hi = np.percentile(c, [5, 95])
+    height = float(hi - lo)
+    if height < 20:
+        return float("nan")
+    gx = cv2.Sobel(c, cv2.CV_32F, 1, 0, ksize=3) / 8.0
+    gy = cv2.Sobel(c, cv2.CV_32F, 0, 1, ksize=3) / 8.0
+    g = np.sqrt(gx * gx + gy * gy)
+    peak = float(np.percentile(g, 99))
+    return height / peak if peak > 0 else float("nan")
+
+
+def text_sharpness(gray: np.ndarray, family: str = "table", px_per_canon: float | None = None,
+                   min_em: int = 20) -> dict:
+    """Sharpness measured on the text itself (E016), not on the card border or test patches.
+
+    Median edge width over the scored text regions (ladder: sizes >= min_em only, so unreadable tiny
+    text does not dominate). `text_edge_width_cam_px` converts it to camera pixels (canonical width x
+    camera px per canonical px): a sharp capture is about 1-2 camera px at any distance, a soft one more."""
+    from .layout import ladder_size, scored_regions
+    widths = []
+    for r in scored_regions(family):
+        size = ladder_size(r.name)
+        if size is not None and size < min_em:
+            continue
+        crop = gray[r.y:r.y + r.h, r.x:r.x + r.w]
+        if crop.size:
+            w = _edge_width(crop)
+            if np.isfinite(w):
+                widths.append(w)
+    canon = float(np.median(widths)) if widths else float("nan")
+    out = {"text_edge_width_px": canon, "text_regions_measured": len(widths)}
+    if px_per_canon:
+        out["text_edge_width_cam_px"] = canon * float(px_per_canon)
+    return out
+
+
+def frame_quality(canon_bgr: np.ndarray, ref_bgr: np.ndarray | None = None, family: str | None = None,
+                  px_per_canon: float | None = None) -> dict:
     gray = cv2.cvtColor(canon_bgr, cv2.COLOR_BGR2GRAY)
     out: dict = {}
     out.update(edge_rise_px(gray))
     out.update(ramp_stats(gray))
     out.update(moire_rms(gray))
+    if family is not None:
+        out.update(text_sharpness(gray, family, px_per_canon))
+        if ref_bgr is not None:
+            ref = text_sharpness(cv2.cvtColor(ref_bgr, cv2.COLOR_BGR2GRAY), family)["text_edge_width_px"]
+            out["text_edge_width_ref_px"] = ref
+            out["text_softness_vs_ref"] = canon_ratio(out["text_edge_width_px"], ref)
     if ref_bgr is not None:
         out.update(vs_reference(gray, cv2.cvtColor(ref_bgr, cv2.COLOR_BGR2GRAY)))
     return out
+
+
+def canon_ratio(a: float, b: float) -> float:
+    return float(a / b) if b and np.isfinite(a) and np.isfinite(b) else float("nan")
 
 
 def sequence_stability(values: list[float], min_step: float) -> dict:

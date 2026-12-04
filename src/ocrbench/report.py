@@ -228,3 +228,42 @@ def compare_v1(runs, cluster_by="fixture", n_boot=2000) -> str:
                      f"{_p(ref)} | {_ms(o['crop_ms']['p50'])}/{_ms(o['crop_ms']['p95'])}/{_ms(o['crop_ms']['p99'])} | "
                      f"{res.get('peak_rss_mb', float('nan')):.0f} |")
     return "\n".join(lines)
+
+
+def render_paired(res: dict, name_a: str = "a", name_b: str = "b") -> str:
+    """Markdown for metrics.paired_runs. Every number comes from that result."""
+    a, b = res["a"], res["b"]
+    out = [f"# Paired comparison: {name_a} vs {name_b}", "",
+           f"- {name_a}: run `{a['label']}`" + (f", condition `{a['condition']}`" if a["condition"] else ""),
+           f"- {name_b}: run `{b['label']}`" + (f", condition `{b['condition']}`" if b["condition"] else ""),
+           f"- Mode: {res['mode']}. Paired by fixture: only cards present in both arms count. 95% percentile "
+           f"bootstrap over fixture clusters ({res['n_boot']} resamples), the same resamples for both arms. "
+           "Overlapping intervals or a difference interval that includes 0 means: not established.", ""]
+    for part, title in (("all", "All cards"), ("table", "Table cards"), ("ladder", "Ladder cards")):
+        p = res[part]
+        if not p.get("n_fixtures"):
+            continue
+        out += [f"## {title} ({p['n_fixtures']} fixtures)", "",
+                f"| metric | {name_a} | {name_b} | {name_a} minus {name_b}, points |", "|---|---|---|---|"]
+        for m, lab in (("exact_match", "exact match"), ("char_acc", "character accuracy"),
+                       ("complete_record", "complete record"), ("missing_rate", "missing")):
+            out.append(f"| {lab} | {_p(p['a'][m])}{_ci(p['a']['ci'].get(m))} | {_p(p['b'][m])}{_ci(p['b']['ci'].get(m))} "
+                       f"| {_pts(p['diff'][m])} |")
+        out += [f"| frames / fields | {p['a']['n_frames']} / {p['a']['n_fields']} | {p['b']['n_frames']} / "
+                f"{p['b']['n_fields']} | |", ""]
+        out += [f"| fixture | {name_a} frames | {name_a} exact | {name_b} frames | {name_b} exact |", "|---|---|---|---|---|"]
+        for c, d in p["per_fixture"].items():
+            out.append(f"| {c} | {d['a_frames']} | {d['a_k']}/{d['a_n']} | {d['b_frames']} | {d['b_k']}/{d['b_n']} |")
+        out.append("")
+        if "ladder" in p:
+            L = p["ladder"]
+            sizes = sorted(set(L["a"]) | set(L["b"]))
+            out += [f"Smallest reliable ladder size (exact >= 95% at that size and all larger): {name_a} "
+                    f"{L['a_smallest_reliable']}, {name_b} {L['b_smallest_reliable']}.", "",
+                    "| size (em) | " + " | ".join(str(s) for s in sizes) + " |",
+                    "|---|" + "---|" * len(sizes)]
+            for k_, lab in (("a", name_a), ("b", name_b)):
+                out.append(f"| {lab} | " + " | ".join(
+                    f"{L[k_][s]['k']}/{L[k_][s]['n']}" if s in L[k_] else "" for s in sizes) + " |")
+            out.append("")
+    return "\n".join(out)

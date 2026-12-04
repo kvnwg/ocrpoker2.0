@@ -394,3 +394,64 @@ def run_summary(run: Run, policy: Policy | None = None, cluster_by: str = "fixtu
             out["error_budget_by_condition"] = {c: error_budget(run, policy, cluster_by, n_boot, seed, condition=c,
                                                                 _data=data) for c in conds}
     return out
+
+
+# ---------------- paired comparison of two runs (e.g. video frames vs photos) ----------------
+
+PAIRED_METRICS = ("exact_match", "char_acc", "complete_record", "missing_rate")
+
+
+def paired_runs(run_a: Run, run_b: Run, cond_a: str | None = None, cond_b: str | None = None,
+                mode: str = "pipeline", policy: Policy | None = None, n_boot: int = N_BOOT,
+                seed: int = BOOT_SEED) -> dict:
+    """Arm a vs arm b, paired by fixture: only fixtures present in both arms are used, each arm is
+    summarised over those fixtures with a cluster bootstrap, and a - b uses the same resamples for both
+    arms. Fixtures differ in their text, so pairing removes the between-card variation.
+    Also split by family (table, ladder), with per-fixture counts and ladder size curves."""
+    policy = policy or Policy.from_manifest(run_a.manifest)
+    arms = {}
+    for name, run, cond in (("a", run_a, cond_a), ("b", run_b, cond_b)):
+        fr, pr = run.select(mode)
+        if cond is not None:
+            fr = [f for f in fr if f.get("condition") == cond]
+            pr = [p for p in pr if p.get("condition") == cond]
+        cl = cluster_map(fr, "fixture")
+        arms[name] = (fr, score(pr, policy, cl), cl)
+    clusters = {**arms["a"][2], **arms["b"][2]}
+
+    def part(family: str | None) -> dict:
+        def keep(fr, sr):
+            if family is None:
+                return fr, sr
+            ids = {f["frame_id"] for f in fr if (f.get("family") or "table") == family}
+            return [f for f in fr if f["frame_id"] in ids], [r for r in sr if r["frame_id"] in ids]
+        fa, sa = keep(*arms["a"][:2])
+        fb, sb = keep(*arms["b"][:2])
+        common = sorted({clusters[f["frame_id"]] for f in fa} & {clusters[f["frame_id"]] for f in fb})
+        if not common:
+            return {"n_fixtures": 0}
+        cset = set(common)
+        fa = [f for f in fa if clusters[f["frame_id"]] in cset]
+        fb = [f for f in fb if clusters[f["frame_id"]] in cset]
+        sa = [r for r in sa if r["cluster"] in cset]
+        sb = [r for r in sb if r["cluster"] in cset]
+        out = {"n_fixtures": len(common), "fixtures": common,
+               "a": {**summarize(fa, sa), "ci": bootstrap_ci(fa, sa, clusters, n_boot, seed)},
+               "b": {**summarize(fb, sb), "ci": bootstrap_ci(fb, sb, clusters, n_boot, seed)},
+               "diff": {m: paired_diff(fa, sa, fb, sb, clusters, m, n_boot, seed) for m in PAIRED_METRICS}}
+        per = {}
+        for c in common:
+            ra = [r for r in sa if r["cluster"] == c and r["scored"]]
+            rb = [r for r in sb if r["cluster"] == c and r["scored"]]
+            per[c] = {"a_frames": sum(clusters[f["frame_id"]] == c for f in fa), "a_k": sum(r["exact"] for r in ra),
+                      "a_n": len(ra), "b_frames": sum(clusters[f["frame_id"]] == c for f in fb),
+                      "b_k": sum(r["exact"] for r in rb), "b_n": len(rb)}
+        out["per_fixture"] = per
+        if family == "ladder":
+            sz_a, sz_b = by_field_size(sa), by_field_size(sb)
+            out["ladder"] = {"a": sz_a, "b": sz_b, "a_smallest_reliable": smallest_reliable_size(sz_a),
+                             "b_smallest_reliable": smallest_reliable_size(sz_b)}
+        return out
+
+    return {"mode": mode, "a": {"label": run_a.label, "condition": cond_a}, "b": {"label": run_b.label, "condition": cond_b},
+            "n_boot": n_boot, "all": part(None), "table": part("table"), "ladder": part("ladder")}

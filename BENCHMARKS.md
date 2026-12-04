@@ -1,8 +1,32 @@
 # BENCHMARKS.md
 
-**No physical-camera or Testing Hub result exists yet.** Every number below is **simulated** (software-degraded synthetic frames of generated cards, this repository) or **secondhand** (reported elsewhere, not reproduced). Simulated numbers do not predict iPhone or GGPoker accuracy. Pilot-0 (docs/COLLECTION_PROTOCOL.md) produces the first physical numbers.
+**Physical results are preliminary and come only from Pilot-0** (controlled fixtures on a MacBook Air screen, one iPhone, one session; section below). They are not GGPoker accuracy. No Testing Hub result exists. The sections after it are **simulated** (software-degraded synthetic frames, this repository) or **secondhand** (reported elsewhere, not reproduced); simulated numbers do not predict iPhone or GGPoker accuracy.
 
 All intervals: 95% percentile bootstrap over 12 fixture clusters (dev fixtures 0-11; ladder runs 6 fixtures). Overlapping intervals mean a difference is not established. Machine: Linux x86, 2 vCPU (not the M3). Full reports, per-condition tables and calibration comparisons: `results/runs/<run>/REPORT.md`, `CALIBRATION.md`; cross-run table: `results/COMPARE.md`. All numbers were recomputed independently from the stored predictions (RESEARCH_LOG E010).
+
+## Physical, Pilot-0 (physical-controlled-fixture, training split, preliminary)
+
+Source: `A-pilot-0`, iPhone 18 Pro, MacBook Air screen, tripod. Photos were evaluated only from chat-upload copies (JPEG 2576x1932, recompressed); the full-resolution rerun is pending. One photo per card per condition, so per-condition photo numbers are observations, not estimates. Details: RESEARCH_LOG E013-E018.
+
+Photos, tesseract, table fields exact (upload copies):
+
+| condition | 40 cm | 70 cm | 110 cm | 40 cm, 30 deg | 40 cm, 45 deg |
+|---|---|---|---|---|---|
+| exact | 99/108 | 53/54 | 52/54 | 52/54 | 50/54 |
+| ladder, smallest reliable digit height | 7.6-11.5 px | 7.3 px | 9.7 px | soft frame | 8.1 px |
+
+Video (`IMG_2334.MOV`, block A setup, 1080p30 HDR/HLG, 5 frames per card from the steady middle of each 4 s window, 45 frames, 9 fixture clusters), full pipeline, enhance `basic`:
+
+| engine | decode | table exact | difference hlg-sdr minus opencv | ladder, reliable from |
+|---|---|---|---|---|
+| `tesseract` | opencv (default) | 88.9% [85.4, 92.8] | | none |
+| `tesseract` | hlg-sdr | 98.7% [97.4, 99.6] | +9.8 [+6.5, +13.3] | em 29 (15 camera px) |
+| `tesseract+wl` | opencv / hlg-sdr | 87.6% / 98.1% | +10.6 [+5.4, +15.0] | none / em 29 |
+| `rapidocr-rec` | opencv / hlg-sdr | 78.0% / 88.3% | +10.4 [+6.7, +14.3] | none / none |
+
+Contrast filters on the same video (difference vs `basic`, all fields, points, hlg-sdr decode): tesseract `stretch` +0.6 [-0.1, +1.4], `clahe` -3.1 [-9.0, +0.8], `otsu` -8.2 [-14.1, -2.8], `none` -5.4 [-7.5, -3.4]; rapidocr-rec `none` +8.6 [+4.4, +13.4] (also +10.0 with the opencv decode), others not better. Training-split exploration; no default changed.
+
+Not yet measured: video vs photos paired by fixture (photos not in the cloud session), full-resolution photos, Apple Vision.
 
 ## Simulated, table cards, 22 degradation conditions (v1 pipeline, enhance `basic`, grammar `fixture-v1`)
 

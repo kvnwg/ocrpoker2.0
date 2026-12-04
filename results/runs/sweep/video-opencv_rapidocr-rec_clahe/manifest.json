@@ -1,0 +1,63 @@
+{
+  "label": "video-opencv_rapidocr-rec_clahe",
+  "source": "physical-controlled-fixture",
+  "created": "2026-12-04T01:09:23+0000",
+  "pipeline": {
+    "engine": "rapidocr-rec",
+    "route": null,
+    "enhance": "clahe",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline"
+    ]
+  },
+  "config_hash": "bc27049b5edb",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 45,
+    "splits": [
+      "train"
+    ],
+    "sessions": [
+      "A-pilot-0"
+    ],
+    "families": [],
+    "conditions": [
+      "video"
+    ]
+  },
+  "disclaimer": "Physical iPhone photos of controlled display fixtures. Not GGPoker accuracy; valid only for the displays, cameras and setups recorded in this run.",
+  "engines": {
+    "rapidocr-rec": {
+      "load_s": 0.07535607299996627,
+      "load_rss_delta_mb": 0.004096,
+      "version": "1.2.3"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 358.621184,
+    "peak_child_rss_mb": 349.64,
+    "cpu_core_equivalents": 1.9553444146208132,
+    "wall_s": 26.660264867000024,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 16.9,
+    "opencv": "5.1.0",
+    "numpy": "2.5.3",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "c4c6f02cff227d577784a7b9fd0967d498eef63b",
+    "git_dirty": true,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1
+}

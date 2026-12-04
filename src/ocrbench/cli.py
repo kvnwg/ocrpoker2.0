@@ -127,6 +127,28 @@ def main(argv=None) -> int:
     p.add_argument("--engines", default="auto", help="auto or a comma list, e.g. tesseract,applevision")
     p.add_argument("--force", action="store_true", help="overwrite existing run directories")
 
+    p = sub.add_parser("video-eval", help="evaluate a session's fixture videos: k steady frames per card, paired with photos")
+    p.add_argument("--session", default="A-pilot-0")
+    p.add_argument("--root", default=str(REPO / "sessions"))
+    p.add_argument("--results", default=str(REPO / "results"))
+    p.add_argument("--video", action="append", help="video file (default: every video in photos/videos/)")
+    p.add_argument("--setup", default=None, help="setup folder the video matches (default: block A)")
+    p.add_argument("--engines", default="auto")
+    p.add_argument("--per-card", type=int, default=5)
+    p.add_argument("--middle", type=float, default=0.5, help="central share of each card window to sample from")
+    p.add_argument("--decode", default="default", choices=("default", "opencv", "hlg-sdr"),
+                   help="opencv (default): 8-bit decode, no HDR handling; hlg-sdr: ffmpeg 16-bit decode with "
+                        "HDR (HLG) to SDR conversion, a named variant")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("pair-compare", help="paired-by-fixture comparison of two stored runs (no inference)")
+    p.add_argument("run_a")
+    p.add_argument("run_b")
+    p.add_argument("--cond-a")
+    p.add_argument("--cond-b")
+    p.add_argument("--mode", default="pipeline")
+    p.add_argument("--out")
+
     p = sub.add_parser("export-fixtures", help="write fixture PNGs + ground-truth manifest")
     p.add_argument("--ids", default="0-9", help="e.g. '0-5' or '0-5,ladder:0-2'")
     p.add_argument("--family", default="table")
@@ -233,6 +255,21 @@ def main(argv=None) -> int:
     if a.cmd == "pilot-eval":
         from .pilot import pilot_eval
         return pilot_eval(a.session, a.root, a.dataset, a.results, a.engines, a.force)
+    if a.cmd == "video-eval":
+        from .video import video_eval
+        return video_eval(a.session, a.root, a.results, a.video, a.setup, a.engines, a.per_card, a.middle, a.force, a.decode)
+    if a.cmd == "pair-compare":
+        from .metrics import paired_runs
+        from .report import render_paired
+        from .store import load_run
+        ra, rb = load_run(Path(a.run_a)), load_run(Path(a.run_b))
+        text = render_paired(paired_runs(ra, rb, a.cond_a, a.cond_b, a.mode), ra.label, rb.label)
+        if a.out:
+            Path(a.out).write_text(text + "\n")
+            print(a.out)
+        else:
+            print(text)
+        return 0
     if a.cmd == "devices":
         from .capture import list_devices
         print(json.dumps(list_devices(), indent=1))

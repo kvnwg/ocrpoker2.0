@@ -36,3 +36,24 @@ def test_sequence_stability_detects_hunting():
     steady = Q.sequence_stability([2.0, 2.05, 2.0, 2.02, 2.01], 0.5)
     hunt = Q.sequence_stability([2, 4, 2, 4, 2, 4], 0.5)
     assert steady["hunting_events"] == 0 and hunt["hunting_events"] >= 3
+
+
+def _qt(deg, fid=4, family="table"):
+    fr = D.apply(F.render(fid, family), deg, seed=5)
+    c = C.calibrate(fr)
+    assert c.ok
+    return Q.frame_quality(C.warp_to_canonical(fr, c.H), F.render(fid, family), family,
+                           c.metrics["px_per_canvas_px"])
+
+
+def test_text_sharpness_grows_with_blur_on_text():
+    for family, fid in (("table", 4), ("ladder", 0)):
+        w = [_qt(D.Degradation(blur_sigma=s), fid, family)["text_edge_width_cam_px"] for s in (0.0, 1.0, 2.0, 3.0)]
+        assert all(a < b for a, b in zip(w, w[1:])), w
+        assert w[0] < 2.5
+
+
+def test_text_sharpness_in_camera_px_is_distance_invariant():
+    near = _qt(D.Degradation(blur_sigma=2.0))["text_edge_width_cam_px"]
+    far = _qt(D.Degradation(blur_sigma=2.0, scale=0.6))["text_edge_width_cam_px"]
+    assert abs(near - far) / near < 0.15
