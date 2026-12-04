@@ -152,7 +152,7 @@ def _extract_ffmpeg_hlg(path, want: set, out_dir: Path) -> dict:
     cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-vf",
            "scale=in_color_matrix=bt2020:in_range=tv:out_range=pc,format=rgb48le",
            "-fps_mode", "passthrough", "-f", "rawvideo", "-"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)  # stopped early on purpose
     size = w * h * 3 * 2
     saved, i = {}, 0
     try:

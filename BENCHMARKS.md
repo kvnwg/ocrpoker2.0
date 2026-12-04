@@ -6,14 +6,25 @@ All intervals: 95% percentile bootstrap over 12 fixture clusters (dev fixtures 0
 
 ## Physical, Pilot-0 (physical-controlled-fixture, training split, preliminary)
 
-Source: `A-pilot-0`, iPhone 18 Pro, MacBook Air screen, tripod. Photos were evaluated only from chat-upload copies (JPEG 2576x1932, recompressed); the full-resolution rerun is pending. One photo per card per condition, so per-condition photo numbers are observations, not estimates. Details: RESEARCH_LOG E013-E018.
+Source: `A-pilot-0`, iPhone 18 Pro, MacBook Air screen, tripod, room light, AE/AF locked. Full-resolution HEIC originals, run on the Mac. One photo per card per condition, so per-condition photo numbers are observations, not estimates. Details: RESEARCH_LOG E013-E020.
 
-Photos, tesseract, table fields exact (upload copies):
+Photos, all 25, all fields, full pipeline (`results/A-PILOT-0_COMPARE.md`):
 
-| condition | 40 cm | 70 cm | 110 cm | 40 cm, 30 deg | 40 cm, 45 deg |
+| engine | exact | reference exact | missing | AUROC | crop p50 ms |
 |---|---|---|---|---|---|
-| exact | 99/108 | 53/54 | 52/54 | 52/54 | 50/54 |
-| ladder, smallest reliable digit height | 7.6-11.5 px | 7.3 px | 9.7 px | soft frame | 8.1 px |
+| `tesseract` | 91.2% [83.0, 97.1] | 99.4% | 1.7% | 0.97 | 60 |
+| `tesseract+wl` | 89.4% [81.8, 94.8] | 95.9% | 3.4% | 0.97 | 61 |
+| `applevision` | 87.1% [82.0, 91.9] | 87.3% | 7.3% | 0.52 | 14 |
+| `rapidocr-rec` | 77.4% [70.1, 84.0] | 88.6% | 6.0% | 0.62 | 5 |
+
+Top three overlap: no ranking established. Apple Vision reads the smallest text but misses single-character ranks; Tesseract is the only one whose confidence is useful.
+
+Ladder, smallest em from which every size read correctly (40 cm has 3 cards, others 1):
+
+| engine | 40 cm | 70 cm | 110 cm | 40 cm, 30 deg | 40 cm, 45 deg |
+|---|---|---|---|---|---|
+| `tesseract` | 17 | 12 | 24 | 29 (soft frame) | 20 |
+| `applevision` | 8 | 10 | 12 | 14 | 10 |
 
 Video (`IMG_2334.MOV`, block A setup, 1080p30 HDR/HLG, 5 frames per card from the steady middle of each 4 s window, 45 frames, 9 fixture clusters), full pipeline, enhance `basic`:
 
@@ -24,9 +35,9 @@ Video (`IMG_2334.MOV`, block A setup, 1080p30 HDR/HLG, 5 frames per card from th
 | `tesseract+wl` | opencv / hlg-sdr | 87.6% / 98.1% | +10.6 [+5.4, +15.0] | none / em 29 |
 | `rapidocr-rec` | opencv / hlg-sdr | 78.0% / 88.3% | +10.4 [+6.7, +14.3] | none / none |
 
-Contrast filters on the same video (difference vs `basic`, all fields, points, hlg-sdr decode): tesseract `stretch` +0.6 [-0.1, +1.4], `clahe` -3.1 [-9.0, +0.8], `otsu` -8.2 [-14.1, -2.8], `none` -5.4 [-7.5, -3.4]; rapidocr-rec `none` +8.6 [+4.4, +13.4] (also +10.0 with the opencv decode), others not better. Training-split exploration; no default changed.
+Video (hlg-sdr) vs the 40 cm photos, paired by card (`results/A-PILOT-0_VIDEO-HLG-SDR_VS_PHOTO.md`), tesseract: table 98.7% vs 96.3%, +2.4 [-2.2, +7.0] (not established); ladder 64.3% vs 90.0%, -25.7 [-30.0, -22.0]. 1080p video holds up on table-size text and loses small text. Apple Vision on video: run invalid (engine stopped returning text mid-run, E020), rerun pending.
 
-Not yet measured: video vs photos paired by fixture (photos not in the cloud session), full-resolution photos, Apple Vision.
+Contrast filters on the same video (difference vs `basic`, all fields, points, hlg-sdr decode): tesseract `stretch` +0.6 [-0.1, +1.4], `clahe` -3.1 [-9.0, +0.8], `otsu` -8.2 [-14.1, -2.8], `none` -5.4 [-7.5, -3.4]; rapidocr-rec `none` +8.6 [+4.4, +13.4] (also +10.0 with the opencv decode), others not better. Training-split exploration; no default changed.
 
 ## Simulated, table cards, 22 degradation conditions (v1 pipeline, enhance `basic`, grammar `fixture-v1`)
 

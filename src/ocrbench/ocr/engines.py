@@ -136,7 +136,7 @@ class PaddleOCREngine(OCREngine):
 
 
 class AppleVisionEngine(OCREngine):
-    """macOS only (pyobjc-framework-Vision). IMPLEMENTED BUT UNTESTED until run on the Mac."""
+    """macOS only (pyobjc-framework-Vision). First run on the Mac 2026-12-04 (RESEARCH_LOG E020)."""
     name = "applevision"
 
     def available(self):
@@ -166,11 +166,18 @@ class AppleVisionEngine(OCREngine):
                 return "", 0.0
             buf = png.tobytes()
             data = NSData.dataWithBytes_length_(buf, len(buf))
-            handler = Vision.VNImageRequestHandler.alloc().initWithData_options_(data, None)
-            req = Vision.VNRecognizeTextRequest.alloc().init()
-            req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelAccurate)
-            req.setUsesLanguageCorrection_(False)
-            handler.performRequests_error_([req], None)
+            req = None
+            for attempt in range(2):   # E020: Vision can fail silently mid-run; retry once, then raise
+                handler = Vision.VNImageRequestHandler.alloc().initWithData_options_(data, None)
+                req = Vision.VNRecognizeTextRequest.alloc().init()
+                req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelAccurate)
+                req.setUsesLanguageCorrection_(False)
+                res = handler.performRequests_error_([req], None)
+                ok_, err = res if isinstance(res, tuple) else (res, None)
+                if ok_ and err is None:
+                    break
+            else:
+                raise RuntimeError(f"Vision performRequests failed: {err}")
             found = []
             for obs in req.results() or []:
                 cands = obs.topCandidates_(1)

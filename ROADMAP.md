@@ -14,16 +14,16 @@ Order agreed on 2026-12-03 (ADR-001 amendments): M0, audit, M1, M2, Pilot-0, the
 | Confidence-calibration comparison (7 methods, grouped cross-fitting) | implemented; simulated comparison only, no method selected |
 | Small-text ladder fixture family | implemented; simulated-validated only |
 | Pilot-0 protocol | written (docs/COLLECTION_PROTOCOL.md) |
-| Pilot-0 photos (25, upload copies) and video, video path (`video-eval`), HLG decode variant, text sharpness metric, contrast sweep | implemented; physical results preliminary (RESEARCH_LOG E013-E018) |
+| Pilot-0 photos (25, full resolution, all four engines incl. Apple Vision) and video, video path (`video-eval`), HLG decode variant, text sharpness metric, contrast sweep, paired video vs photo | implemented; physical results preliminary (RESEARCH_LOG E013-E020) |
 
 ## Next
 | Item | Depends on | Notes |
 |---|---|---|
-| **Pilot-0 finish on the Mac** | 25 HEIC originals in the block folders | `pilot-eval` (all engines incl. Apple Vision), then `video-eval --decode hlg-sdr` for the paired video vs photo comparison, then the contrast sweep on photos |
-| Apple Vision first run | Pilot-0 photos on the Mac | adapter written but never executed |
 | PaddleOCR baseline | Mac install | adapter written, not run |
 | Engine and routing choice | physical train/val sessions | simulated ranking is a hypothesis only |
 | Calibration method choice | physical train/val sessions | compare with `ocrbench calib-compare` |
+| Apple Vision video rerun | adapter fix (E020) | `ocrbench video-eval --decode hlg-sdr --engines applevision --force` on the Mac |
+| Rig check on the bigger monitor | tripod | 15 s ladder video, 4K, HDR Video off; confirms the distance / 140 rule |
 | Track A sessions A-train-1, A-val-2, A-heldout-3 | Pilot-0 results | shot list adjusted from Pilot-0 |
 | Track B Testing Hub sessions | written answers on screenshots and hand-history export; Pilot-0 distance result | provenance enforced by `validate-dataset` |
 
