@@ -1,0 +1,64 @@
+{
+  "label": "a-pilot-0_video-hlg-sdr_crnn-poc",
+  "source": "physical-controlled-fixture",
+  "created": "2026-12-04T14:52:07+0000",
+  "pipeline": {
+    "engine": "crnn-poc",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline",
+      "reference"
+    ]
+  },
+  "config_hash": "82c7a1369467",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 45,
+    "splits": [
+      "train"
+    ],
+    "sessions": [
+      "A-pilot-0"
+    ],
+    "families": [],
+    "conditions": [
+      "video"
+    ]
+  },
+  "disclaimer": "Physical iPhone photos of controlled display fixtures. Not GGPoker accuracy; valid only for the displays, cameras and setups recorded in this run.",
+  "engines": {
+    "crnn-poc": {
+      "load_s": 0.0348765420003474,
+      "load_rss_delta_mb": 4.575232,
+      "version": "crnn-poc 2026-12-04 14:51"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 478.896128,
+    "peak_child_rss_mb": 422.4,
+    "cpu_core_equivalents": 2.7383223686856555,
+    "wall_s": 11.098035917000743,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 16.9,
+    "opencv": "5.1.0",
+    "numpy": "2.5.3",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "9c69112ca3e1fc8b9e9ced419acfaee3ab87580b",
+    "git_dirty": false,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1
+}
