@@ -1,0 +1,68 @@
+{
+  "label": "a-pilot-0_rapidocr-rec",
+  "source": "physical-controlled-fixture",
+  "created": "2026-12-03T20:54:39-0500",
+  "pipeline": {
+    "engine": "rapidocr-rec",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline",
+      "reference"
+    ]
+  },
+  "config_hash": "23f70570d835",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 25,
+    "splits": [
+      "train"
+    ],
+    "sessions": [
+      "A-pilot-0"
+    ],
+    "families": [],
+    "conditions": [
+      "dist-110_yaw-0_light-room_lock-on_mount-tripod",
+      "dist-40_yaw-0_light-room_lock-on_mount-tripod",
+      "dist-40_yaw-30_light-room_lock-on_mount-tripod",
+      "dist-40_yaw-45_light-room_lock-on_mount-tripod",
+      "dist-70_yaw-0_light-room_lock-on_mount-tripod"
+    ]
+  },
+  "disclaimer": "Physical iPhone photos of controlled display fixtures. Not GGPoker accuracy; valid only for the displays, cameras and setups recorded in this run.",
+  "engines": {
+    "rapidocr-rec": {
+      "load_s": 0.10259750002296641,
+      "load_rss_delta_mb": 17.69472,
+      "version": "1.2.3"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 1102.06976,
+    "peak_child_rss_mb": 37.421056,
+    "cpu_core_equivalents": 4.005280773986831,
+    "wall_s": 11.334361249988433,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.14.10",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "ram_gb": 8.6,
+    "opencv": "5.1.0",
+    "numpy": "2.5.5",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "64b165546af278db38330af38e3813a2ea658c29",
+    "git_dirty": true,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1
+}
