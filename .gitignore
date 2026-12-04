@@ -12,3 +12,4 @@ datasets/physical/*/videos/
 fixtures_out/
 results/repro/
 results/runs/*.log
+models/

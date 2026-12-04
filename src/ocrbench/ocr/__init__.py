@@ -1,4 +1,5 @@
 from .base import PREPROCESSORS, OCREngine, levenshtein, normalize
+from .crnn import CRNNEngine
 from .engines import AppleVisionEngine, PaddleOCREngine, RapidOCREngine, RapidOCRRecEngine, TesseractEngine, TesseractWLEngine
 
 ENGINES = {
@@ -8,6 +9,7 @@ ENGINES = {
     "rapidocr-rec": RapidOCRRecEngine,
     "paddleocr": PaddleOCREngine,
     "applevision": AppleVisionEngine,
+    "crnn-poc": CRNNEngine,
 }
 
 
