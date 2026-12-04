@@ -143,6 +143,7 @@ def main():
             yield torch.from_numpy(x), torch.tensor(tg), torch.tensor([len(t) for _, t in g]), [t for _, t in g]
 
     model = build_model()
+    save = _saver(a, len(train))
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     ctc = torch.nn.CTCLoss(blank=0, zero_infinity=True)
     deadline = t0 + a.minutes * 60
@@ -177,15 +178,25 @@ def main():
         rec = {"epoch": epoch, "loss": tot / steps_per_epoch, "synthetic_val_exact": ok / n, "elapsed_s": time.time() - t0}
         log.append(rec)
         print(json.dumps(rec), flush=True)
+        save(model, log)   # every epoch, so a stopped run still leaves a usable model
 
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    meta = {"trained": time.strftime("%Y-%m-%d %H:%M"), "cards": a.cards, "train_crops": len(train),
-            "seed": a.seed, "params": sum(p.numel() for p in model.parameters()), "log": log,
-            "source": "simulated (synthetic renders, random strings); no physical data"}
-    torch.save({"state_dict": model.state_dict(), "meta": meta}, out)
-    out.with_suffix(".json").write_text(json.dumps(meta, indent=1))
-    print(f"saved {out} ({meta['params']} params)")
+    print(f"saved {a.out}")
+
+
+def _saver(a, n_train):
+    import torch
+
+    def save(model, log):
+        out = Path(a.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        meta = {"trained": time.strftime("%Y-%m-%d %H:%M"), "cards": a.cards, "train_crops": n_train,
+                "seed": a.seed, "params": sum(p.numel() for p in model.parameters()), "log": log,
+                "source": "simulated (synthetic renders, random strings); no physical data"}
+        tmp = out.with_suffix(".tmp")
+        torch.save({"state_dict": model.state_dict(), "meta": meta}, tmp)
+        tmp.replace(out)
+        out.with_suffix(".json").write_text(json.dumps(meta, indent=1))
+    return save
 
 
 if __name__ == "__main__":
