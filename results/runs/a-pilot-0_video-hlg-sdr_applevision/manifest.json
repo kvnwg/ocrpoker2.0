@@ -1,0 +1,64 @@
+{
+  "label": "a-pilot-0_video-hlg-sdr_applevision",
+  "source": "physical-controlled-fixture",
+  "created": "2026-12-03T20:58:38-0500",
+  "pipeline": {
+    "engine": "applevision",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline",
+      "reference"
+    ]
+  },
+  "config_hash": "25e9fcc00241",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 45,
+    "splits": [
+      "train"
+    ],
+    "sessions": [
+      "A-pilot-0"
+    ],
+    "families": [],
+    "conditions": [
+      "video"
+    ]
+  },
+  "disclaimer": "Physical iPhone photos of controlled display fixtures. Not GGPoker accuracy; valid only for the displays, cameras and setups recorded in this run.",
+  "engines": {
+    "applevision": {
+      "load_s": 7.6669966802001e-06,
+      "load_rss_delta_mb": 0.065536,
+      "version": "macOS 27.0.1"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 193.478656,
+    "peak_child_rss_mb": 278.85568,
+    "cpu_core_equivalents": 0.9710236790543605,
+    "wall_s": 8.450849833025131,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.14.10",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "ram_gb": 8.6,
+    "opencv": "5.1.0",
+    "numpy": "2.5.5",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "119d94ea62bf24f855c74ce0153d5bb7bc458dff",
+    "git_dirty": true,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1
+}
