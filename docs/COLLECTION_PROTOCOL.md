@@ -6,12 +6,12 @@ Status: protocol v2 (2026-12-03). Nothing in this file has been executed yet. No
 
 ---
 
-## Pilot-0: first physical session (about 25 minutes, 32 photos, 1 video)
+## Pilot-0: first physical session (about 20 minutes, 25 photos, 1 video)
 
 Purpose: (1) do the corner markers and the id strip survive real iPhone photos; (2) how much accuracy does the camera cost compared with the clean digital card (the error budget); (3) what is the smallest readable text at 40, 70 and 110 cm (the ladder card). Split: `train` (exploratory; never used as a test set).
 
 ### What you need
-iPhone on a tripod or phone clamp (a stack of books is fine), tape measure, the M3 Mac (or any monitor you control), one desk lamp. Note the display model and its resolution setting (System Settings > Displays) for session.json. Turn off True Tone and Night Shift; brightness about 75-100%.
+iPhone on a tripod or phone clamp (a stack of books is fine), tape measure, the M3 Mac (or any monitor you control). Note the display model and its resolution setting (System Settings > Displays) for session.json. Turn off True Tone and Night Shift; brightness about 75-100%.
 
 ### Set up the Mac (once, about 5 minutes)
 In Terminal:
@@ -34,13 +34,13 @@ The setup script creates these folders for you (the names carry the setup into t
 | B distance | `dist-110_yaw-0_light-room_lock-on_mount-tripod` | as A, 110 cm | table 0-2, ladder 0 | 4 |
 | C angle | `dist-40_yaw-30_light-room_lock-on_mount-tripod` | as A, phone moved sideways so it views the screen at about 30 degrees, lens still 40 cm from the screen centre | table 0-2, ladder 1 | 4 |
 | C angle | `dist-40_yaw-45_light-room_lock-on_mount-tripod` | as C, about 45 degrees | table 0-2, ladder 1 | 4 |
-| D glare | `dist-40_yaw-0_light-glare_lock-on_mount-tripod` | as A, desk lamp placed so its reflection crosses part of the card | table 3-5 | 3 |
-| E handheld | `dist-40_yaw-0_light-room_lock-off_mount-hand` | hold the phone, no lock, tap the card once to focus, like a normal photo | table 3-5, ladder 2 | 4 |
-| | | | **Total** | **32** |
+| D glare | | dropped 2026-12-03 (RESEARCH_LOG E015): the target rig is a front-facing tripod with no screen reflections | | 0 |
+| E handheld | | dropped 2026-12-03 (E015): the target rig is always on a tripod | | 0 |
+| | | | **Total** | **25** |
 
-Video: `V1-static-unlocked-4k30.mov`, 20 seconds of table card 0 at 40 cm on the tripod, no AE/AF lock (shows autofocus and exposure hunting). Put it in a folder named `videos`.
+Video: `V1-cycle-locked-4k30.mov`. Set up as block A (tripod, square on, 40 cm), run `ocrbench display --ids "0-5,ladder:0-2" --seconds 4` (each card stays 4 s, no keypress needed), lock AE/AF on the first card, and record 4K at 30 fps until the last card has gone (about 40 s). This matches the intended use (a recorded screen) and gives video frames of the same nine cards as block A, so photo and video can be compared directly. Put it in a folder named `videos`.
 
-Also take one photo of the whole setup (phone, screen, lamp) for the record; name it `rig.heic` and keep it outside the block folders.
+Also take one photo of the whole setup (phone and screen) for the record; name it `rig.heic` and keep it outside the block folders.
 
 ### Check, then hand it over
 Copy the photos into the block folders (AirDrop with "All Photos Data" on, or a USB cable with Image Capture; not Messages, WhatsApp or email, which recompress), and the video into `videos`. Then run:

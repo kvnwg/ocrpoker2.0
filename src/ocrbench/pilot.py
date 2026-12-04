@@ -41,12 +41,15 @@ PILOT0 = [
     {"block": "C angle 45", "folder": "dist-40_yaw-45_light-room_lock-on_mount-tripod", "cards": "0-2,ladder:1",
      "how": "As C, about 45 degrees."},
     {"block": "D glare", "folder": "dist-40_yaw-0_light-glare_lock-on_mount-tripod", "cards": "3-5",
-     "how": "As A, with a desk lamp placed so its reflection crosses part of the card."},
+     "how": "As A, with a desk lamp placed so its reflection crosses part of the card.",
+     "skip": "dropped 2026-12-03: the target rig is a front-facing tripod in a room without screen reflections"},
     {"block": "E handheld", "folder": "dist-40_yaw-0_light-room_lock-off_mount-hand", "cards": "3-5,ladder:2",
-     "how": "Hold the phone, no lock. Tap the card once to focus and shoot, like a normal photo."},
+     "how": "Hold the phone, no lock. Tap the card once to focus and shoot, like a normal photo.",
+     "skip": "dropped 2026-12-03: the target rig is always on a tripod"},
 ]
-VIDEO_HINT = ("Video: 20 seconds of table card 0 at 40 cm on the tripod, no AE/AF lock "
-              "(4K at 30 fps). Save it in the `videos` folder.")
+VIDEO_HINT = ("Video: set up as block A (tripod, square on, 40 cm), start "
+              "`ocrbench display --ids \"0-5,ladder:0-2\" --seconds 4`, lock AE/AF on the card, then record "
+              "4K at 30 fps until the last card has gone (about 40 s). Save it in the `videos` folder.")
 
 
 def _ids_arg(cards: list) -> str:
@@ -68,6 +71,7 @@ def setup_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
     from .display import export_fixtures
     sdir = Path(root) / session_id
     photos = sdir / "photos"
+    plan = [b for b in plan if not b.get("skip")]
     for b in plan:
         (photos / b["folder"]).mkdir(parents=True, exist_ok=True)
     (photos / "videos").mkdir(parents=True, exist_ok=True)
@@ -81,7 +85,7 @@ def setup_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
             "capture_mode": "native-camera-app", "lens": "1x main", "format": "HEIC photos, HEVC video",
             "display_device": "Mac built-in display (or the monitor used)", "display_resolution": "as set in System Settings",
             "display_brightness_pct": 100, "refresh_hz": 60, "ambient_lighting": "room lights on",
-            "mount": "tripod (blocks A-D), handheld (block E)", "ae_af_locked": True,
+            "mount": "tripod", "ae_af_locked": True,
             "notes": "",
         }, indent=2))
     lines = [f"# {session_id} shot list", "",
@@ -99,7 +103,7 @@ def setup_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
                   f"- Cards: {', '.join(_card_name(*c) for c in cards)}",
                   f"- Show them: `ocrbench display --ids \"{_ids_arg(cards)}\" --manual`", ""]
     lines += [f"Total: {total} photos.", "", VIDEO_HINT, "",
-              "Also take one photo of the whole setup (phone, screen, lamp) and save it in `photos/` as `rig`.", "",
+              "Also take one photo of the whole setup (phone and screen) and save it in `photos/` as `rig`.", "",
               "When done: `ocrbench pilot-check` tells you whether anything is missing."]
     (sdir / "SHOTLIST.md").write_text("\n".join(lines) + "\n")
     return sdir
@@ -125,6 +129,9 @@ def check_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
     report = {"session": session_id, "blocks": [], "problems": 0, "warnings": 0}
     known = {b["folder"] for b in plan} | {"videos"}
     for b in plan:
+        if b.get("skip"):
+            report["blocks"].append({"block": b["block"], "folder": b["folder"], "skipped": b["skip"]})
+            continue
         exp = Counter(_cards(b["cards"]))
         folder = photos / b["folder"]
         imgs = list(iter_images(folder)) if folder.exists() else []
@@ -166,6 +173,9 @@ def check_session(root: Path, session_id: str = "A-pilot-0", plan: list = PILOT0
 def render_check(rep: dict) -> str:
     out = [f"Pilot check for {rep['session']}", ""]
     for b in rep["blocks"]:
+        if b.get("skipped"):
+            out.append(f"[skip] {b['block']}: {b['skipped']}")
+            continue
         status = "CHECK" if b.get("problem") else "ok"
         out.append(f"[{status}] {b['block']}: {b['photos']}/{b['expected']} photos, {b['identified']} cards identified")
         if b["missing_cards"]:
