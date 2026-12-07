@@ -45,5 +45,6 @@ Goal (Kevin, 2026-12-04): near-perfect OCR of the GGPoker Testing Hub interface 
 - `python scripts/enhance_sweep.py --video <mov> --decode hlg-sdr` or `--session datasets/physical/<id>` (contrast-filter sweep, training data only)
 - `ocrbench eval-physical --engine <e> --session datasets/physical/<id> --out results/runs/<name>`
 - `ocrbench report <run> [<run> ...] [--compare]`, `ocrbench metrics <run>`, `ocrbench calib-compare <run>`, `ocrbench redecode <run> --grammar <g> --out <dir>`
+- `ocrbench sync-screen` (start and end of every Testing Hub recording), `ocrbench align --camera <mov> --screen <mov> --out <dir>` (docs/TESTING_HUB_CAPTURE.md)
 - `ocrbench display --ids "0-5,ladder:0-2" --manual`, `ocrbench ingest ...`, `ocrbench validate-dataset`
 - Legacy v0 runner (goldens only): `ocrbench sim-benchmark`, `ocrbench eval-session` (Testing Hub annotations until M7)

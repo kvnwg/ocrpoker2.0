@@ -164,6 +164,16 @@ def main(argv=None) -> int:
     p.add_argument("--windowed", action="store_true")
     p.add_argument("--log", default=str(REPO / "sessions" / "display_log.jsonl"))
 
+    p = sub.add_parser("sync-screen", help="full-screen marker grid then black/white flashes; run at the start and end of every recording")
+    p.add_argument("--screen", default="1920x1080", help="the display's resolution, e.g. 2560x1440")
+    p.add_argument("--log", default=str(REPO / "sessions" / "display_log.jsonl"))
+
+    p = sub.add_parser("align", help="align an iPhone video with a screen recording of the same screen")
+    p.add_argument("--camera", required=True)
+    p.add_argument("--screen", required=True)
+    p.add_argument("--out", required=True, help="folder for alignment.json and check images (keep out of git)")
+    p.add_argument("--checks", type=int, default=4, help="side-by-side check images")
+
     p = sub.add_parser("record-stills", help="record lossless stills from a live device")
     p.add_argument("--device", type=int, default=0)
     p.add_argument("--out", required=True)
@@ -281,6 +291,34 @@ def main(argv=None) -> int:
         w, h = (int(x) for x in a.screen.split("x"))
         run_display(_items(a.ids, a.family), a.seconds, (w, h), a.scale, Path(a.log),
                     fullscreen=not a.windowed, manual=a.manual)
+    elif a.cmd == "sync-screen":
+        from .align import run_sync_screen
+        w, h = (int(x) for x in a.screen.split("x"))
+        run_sync_screen((w, h), Path(a.log))
+    elif a.cmd == "align":
+        import cv2
+        import numpy as np
+        from .align import align, camera_to_screen, frame_at
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        al = align(a.camera, a.screen)
+        (out / "alignment.json").write_text(al.to_json())
+        print(f"time: camera = {al.time['a']:.6f} x screen + {al.time['b']:.3f} s "
+              f"(max edge residual {al.time['resid_ms_max']:.0f} ms)")
+        print(f"space: {al.start['n_markers']} grid markers, rms {al.start['rms_px']:.2f} screen px; "
+              f"start vs end drift {al.drift_px if al.drift_px is None else round(al.drift_px, 2)} px")
+        for n in al.notes:
+            print("  note:", n)
+        cap = cv2.VideoCapture(a.screen)
+        dur = cap.get(cv2.CAP_PROP_FRAME_COUNT) / max(cap.get(cv2.CAP_PROP_FPS), 1e-6)
+        cap.release()
+        for k in range(a.checks):
+            t = dur * (k + 1) / (a.checks + 1)
+            scr, cam = frame_at(a.screen, t), frame_at(a.camera, al.camera_time(t))
+            if scr is None or cam is None:
+                continue
+            cv2.imwrite(str(out / f"check_{k}.jpg"), np.hstack([camera_to_screen(cam, al), scr]))
+        print(f"wrote {out / 'alignment.json'} and check images (left: camera warped to screen, right: screen)")
     elif a.cmd == "record-stills":
         from .capture import record_stills
         print(record_stills(a.device, Path(a.out), a.n, a.interval))
