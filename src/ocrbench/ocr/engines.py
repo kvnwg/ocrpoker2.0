@@ -27,7 +27,11 @@ class TesseractEngine(OCREngine):
             import pytesseract  # noqa: F401
         except ImportError:
             return False, "pytesseract not installed"
-        return (True, "") if cmd else (False, "tesseract binary not found (set TESSERACT_CMD)")
+        if not cmd:
+            return False, "tesseract binary not found (set TESSERACT_CMD)"
+        if not os.path.isfile(cmd) and not shutil.which(cmd):
+            return False, f"TESSERACT_CMD points to a missing file: {cmd}"
+        return True, ""
 
     def load(self):
         import pytesseract
