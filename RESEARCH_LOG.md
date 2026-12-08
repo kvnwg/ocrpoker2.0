@@ -171,3 +171,9 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
 - Crops: the monitor pixel stripes are still there at 4K (now fully resolved instead of aliased), and text edges are softer than at 1080p (softness 1.31-1.48 vs 1.2-1.36), so focus was probably not locked or the close-up macro lens switched in.
 - Blur check (`scripts/moire_blur_test.py <frames>`, same frames, not held out): sigma 1.2 gives amounts 105/105, names 83/90, ranks 72/75; median 3 gives amounts 105/105, ranks 75/75, names 77/90. Second session in which sigma 1.2 is best overall: still a candidate, to be tested on Testing Hub dev footage, not a default.
 - Actions: before the real recording, macro off and focus locked (AE/AF LOCK) on the window. Run files in `results/desk-dry-1/`.
+
+## E027: desktop dry run 2, 4K, macro off and focus locked (physical-controlled-fixture, exploration, 2026-12-08)
+- Same 4 cards, `dry2.MOV` (9.1 s, 4K, HLG, `hlg-sdr`), filmed closer with macro off and AE/AF LOCK. All 4 cards detected; table 0 only 18 frames on screen.
+- Tesseract, 20 frames: table amounts 105/105 (E026 97, E025 89), table names 85/90, ranks 68/75, ladder amounts 33/50. Without blur, so focus and distance fixed the amounts on their own. Name errors: the underscore dropped (`Nimbus_Tilt` as `NimbusTilt`). Rank errors: the red 8 read as blank or 3 (7 of 7 rank misses), which supports a card classifier or template matching instead of OCR for ranks.
+- Blur check on the same frames: sigma 1.2 changes nothing on amounts (already 105/105), names 86/90, ranks 73/75; median 3 ranks 74/75. Still a candidate only.
+- Conclusion: the rig is good enough for the first Testing Hub recording. Run files in `results/desk-dry-2/`.
