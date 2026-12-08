@@ -1,4 +1,5 @@
-"""Quick check (E025): does a light blur before reading remove monitor-pixel stripes? Exploration on dry-run frames only."""
+"""Quick check (E025): does a light blur before reading remove monitor-pixel stripes? Exploration on dry-run frames only.
+    python scripts/moire_blur_test.py [frames_dir]"""
 import os, json, glob, collections
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 from multiprocessing import Pool
@@ -8,7 +9,8 @@ from ocrbench.ocr import get_engine
 from ocrbench.ocr.base import prep_basic
 
 VARIANTS = {"basic": None, "g0.8": ("g", 0.8), "g1.2": ("g", 1.2), "g1.8": ("g", 1.8), "med3": ("m", 3), "down2": ("d", 2)}
-sel = json.load(open("sessions/desk-dry-0/video_frames/IMG_2462/hlg-sdr/selection.json"))
+import sys
+FRAMES = sys.argv[1] if len(sys.argv) > 1 else "sessions/desk-dry-0/video_frames/IMG_2462/hlg-sdr"
 
 def job(path):
     eng = get_engine("tesseract"); eng.load()
@@ -35,7 +37,7 @@ def init():
     GR = grammar.get("fixture-v1")
 
 if __name__ == "__main__":
-    paths = sorted(glob.glob("sessions/desk-dry-0/video_frames/IMG_2462/hlg-sdr/f*.png"))
+    paths = sorted(glob.glob(f"{FRAMES}/f*.png"))
     with Pool(4, initializer=init) as p:
         res = [x for r in p.map(job, paths) for x in r]
     c = collections.defaultdict(lambda: [0, 0])
