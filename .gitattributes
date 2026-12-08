@@ -1,0 +1,2 @@
+# Keep every file byte-identical on all platforms (stored results are checked by checksum; E024).
+* -text
