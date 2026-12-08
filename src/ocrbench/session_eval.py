@@ -92,9 +92,9 @@ def run_session_eval(engine_name: str, session_dir: Path, params: E.EvalParams, 
     with E.MemoryMeter() as mem:
         for path in iter_images(session_dir / "images"):
             rel = path.relative_to(session_dir / "images")
-            setup = parse_setup(str(rel.parent))
+            setup = parse_setup(rel.parent.as_posix())
             exif = read_exif(path)
-            meta = {"fid": str(rel), "cond": str(rel.parent) or "root", "axis": "physical",
+            meta = {"fid": rel.as_posix(), "cond": rel.parent.as_posix() or "root", "axis": "physical",
                     "split": split or "unassigned", "setup": setup,
                     "exposure_time": exif.get("ExposureTime"), "iso": exif.get("ISOSpeedRatings") or exif.get("PhotographicSensitivity")}
             img = load_image(path)

@@ -62,8 +62,8 @@ def ingest(src: Path, dest_root: Path, session: dict) -> Path:
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, dst)
-        rec = {"file": str(dst.relative_to(sdir)), "sha256": sha256(dst), "bytes": dst.stat().st_size,
-               "setup": parse_setup(str(rel.parent))}
+        rec = {"file": dst.relative_to(sdir).as_posix(), "sha256": sha256(dst), "bytes": dst.stat().st_size,
+               "setup": parse_setup(rel.parent.as_posix())}
         if ext in IMAGE_EXT:
             rec["exif"] = read_exif(dst)
         index.append(rec)

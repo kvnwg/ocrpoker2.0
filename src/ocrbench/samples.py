@@ -83,14 +83,14 @@ def physical(session_dir, dataset_root=None, skip_top_level=False) -> list:
     out = []
     for path in iter_images(sdir / "images"):
         rel = path.relative_to(sdir / "images")
-        if skip_top_level and (str(rel.parent) == "." or path.stem.lower().startswith("rig")):
+        if skip_top_level and (rel.parent.as_posix() == "." or path.stem.lower().startswith("rig")):
             continue
-        cond = str(rel.parent) if str(rel.parent) != "." else "root"
+        cond = rel.parent.as_posix() if rel.parent.as_posix() != "." else "root"   # "/" on every OS (E024)
 
         def load(path=path):
             return load_image(path), None
 
-        out.append(Sample(frame_id=str(rel), source="physical-controlled-fixture", split=split, loader=load,
+        out.append(Sample(frame_id=rel.as_posix(), source="physical-controlled-fixture", split=split, loader=load,
                           condition=cond, axis="physical", setup=parse_setup(cond), session_id=meta["session_id"],
                           meta={"exif": read_exif(path)}))
     return out
