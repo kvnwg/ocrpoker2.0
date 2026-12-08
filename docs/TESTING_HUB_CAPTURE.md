@@ -16,7 +16,7 @@ Windows desktop (where the Testing Hub runs, E024):
 
 - iPhone: Settings > Camera > Record Video > **4K at 30 fps**, **HDR Video off**. Settings > Camera > Formats: Most Compatible is fine.
 - iPhone: turn on a Focus mode (Do Not Disturb) so no notification banners appear.
-- Computer: True Tone and Night Shift off, auto-brightness off, brightness fixed at 75-100%. Do Not Disturb on, so no notifications land in the screen recording.
+- Computer: Night light (Windows) or True Tone and Night Shift (Mac) off, HDR off in Windows display settings, auto-brightness off, brightness fixed at 75-100%. Do Not Disturb on, so no notifications land in the screen recording.
 - Text size rule: on the screen, the height of the digits in the stack amounts should be at least the lens distance divided by 140 (60 cm: at least 4.3 mm). If they are smaller, move the tripod closer or make the Testing Hub window bigger.
 
 ## Every recording
@@ -27,7 +27,7 @@ Windows desktop (where the Testing Hub runs, E024):
 4. In a terminal: `ocrbench sync-screen --screen 2560x1440` (use the monitor's resolution; about 6 seconds: a grid of black squares, then black/white flashes). Do not move anything from here on.
 5. First session only, a 20-second check of the whole chain with known answers: `ocrbench display --ids "0-2,ladder:0" --seconds 4`.
 6. Switch to the Testing Hub and work through its test tables for the planned time. Leave the tripod alone. Moving or resizing the Testing Hub window is fine.
-7. End: `ocrbench sync-screen` again.
+7. End: the same `ocrbench sync-screen --screen ...` command again.
 8. Stop the screen recording (OBS: Stop Recording; Mac: the stop button in the menu bar), then stop the iPhone recording.
 
 ## Files
