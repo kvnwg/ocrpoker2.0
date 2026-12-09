@@ -254,7 +254,8 @@ def _hist(xs) -> dict:
 
 
 def video_eval(session: str, root, results, videos=None, setup_folder: str | None = None, engines: str = "auto",
-               k: int = 5, middle: float = 0.5, force: bool = False, decode: str = "default") -> int:
+               k: int = 5, middle: float = 0.5, force: bool = False, decode: str = "default",
+               route: tuple = ()) -> int:
     """Evaluate the session's videos with every available engine (modes pipeline and reference), one run per
     engine in results/runs/<session>_video_<engine>/ (default decode) or <session>_video-<decode>_<engine>/. If the photo run of the same engine exists
     (results/runs/<session>_<engine>/, from pilot-eval), also write the paired comparison against the
@@ -279,7 +280,8 @@ def video_eval(session: str, root, results, videos=None, setup_folder: str | Non
     if names is None:
         return 2
     tag = "video" if resolve_decode(None, decode) == DEFAULT_DECODE else f"video-{decode}"
-    outs = {n: results / "runs" / f"{session.lower()}_{tag}_{n.replace('+', '-')}" for n in names}
+    rtag = "".join(f"_{k_}-{e}" for k_, e in route)      # e.g. _rank-rank-template
+    outs = {n: results / "runs" / f"{session.lower()}_{tag}_{n.replace('+', '-')}{rtag}" for n in names}
     exist = [str(o) for o in outs.values() if o.exists()]
     if exist and not force:
         print("Run directories already exist (use --force to overwrite):\n  " + "\n  ".join(exist))
@@ -304,10 +306,10 @@ def video_eval(session: str, root, results, videos=None, setup_folder: str | Non
     for n in names:
         shutil.rmtree(outs[n], ignore_errors=True)
         print(f"Running {n} ...")
-        r = run(samples, PipelineConfig(engine=n, modes=("pipeline", "reference")), outs[n])
+        r = run(samples, PipelineConfig(engine=n, route=tuple(route), modes=("pipeline", "reference")), outs[n])
         (outs[n] / "REPORT.md").write_text(render_v1(r) + "\n")
         photo = results / "runs" / f"{session.lower()}_{n.replace('+', '-')}"
-        if photo.exists():
+        if photo.exists() and not route:
             res = paired_runs(r, load_run(photo), "video", setup_folder)
             lines.append(f"<!-- engine: {n} -->\n" + render_paired(res, f"video ({n})", f"photo ({n})"))
         else:

@@ -135,6 +135,7 @@ def main(argv=None) -> int:
     p.add_argument("--setup", default=None, help="setup folder the video matches (default: block A)")
     p.add_argument("--engines", default="auto")
     p.add_argument("--per-card", type=int, default=5)
+    p.add_argument("--route", default="", help="per-kind engine overrides, e.g. rank=rank-template")
     p.add_argument("--middle", type=float, default=0.5, help="central share of each card window to sample from")
     p.add_argument("--decode", default="default", choices=("default", "opencv", "hlg-sdr"),
                    help="opencv (default): 8-bit decode, no HDR handling; hlg-sdr: ffmpeg 16-bit decode with "
@@ -231,6 +232,11 @@ def main(argv=None) -> int:
     p.add_argument("--target", type=float, default=0.99)
     p.add_argument("--out", help="write markdown here")
 
+    p = sub.add_parser("lexicon-snap", help="hint variant: snap name reads to the table roster (no inference)")
+    p.add_argument("run")
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-dist", type=int, default=2)
+
     p = sub.add_parser("redecode", help="apply another grammar to stored raw text (no inference)")
     p.add_argument("run")
     p.add_argument("--grammar", required=True)
@@ -272,7 +278,8 @@ def main(argv=None) -> int:
         return pilot_eval(a.session, a.root, a.dataset, a.results, a.engines, a.force)
     if a.cmd == "video-eval":
         from .video import video_eval
-        return video_eval(a.session, a.root, a.results, a.video, a.setup, a.engines, a.per_card, a.middle, a.force, a.decode)
+        return video_eval(a.session, a.root, a.results, a.video, a.setup, a.engines, a.per_card, a.middle, a.force, a.decode,
+                          _route(a.route))
     if a.cmd == "pair-compare":
         from .metrics import paired_runs
         from .report import render_paired
@@ -395,6 +402,9 @@ def main(argv=None) -> int:
             print(a.out)
         else:
             print(text)
+    elif a.cmd == "lexicon-snap":
+        from .store import lexicon_snap, load_run
+        print(lexicon_snap(load_run(Path(a.run)), Path(a.out), a.max_dist))
     elif a.cmd == "redecode":
         from .store import load_run, redecode
         print(redecode(load_run(Path(a.run)), a.grammar, Path(a.out)))

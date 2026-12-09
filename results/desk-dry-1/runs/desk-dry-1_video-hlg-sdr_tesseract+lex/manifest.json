@@ -1,0 +1,68 @@
+{
+  "label": "desk-dry-1_video-hlg-sdr_tesseract+lex",
+  "source": "physical-controlled-fixture",
+  "created": "2026-12-08T01:14:37+0000",
+  "pipeline": {
+    "engine": "tesseract",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "aruco",
+    "modes": [
+      "pipeline",
+      "reference"
+    ]
+  },
+  "config_hash": "958ef3c8be05",
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 20,
+    "splits": [
+      "train"
+    ],
+    "sessions": [
+      "desk-dry-1"
+    ],
+    "families": [],
+    "conditions": [
+      "video"
+    ]
+  },
+  "disclaimer": "Physical iPhone photos of controlled display fixtures. Not GGPoker accuracy; valid only for the displays, cameras and setups recorded in this run.",
+  "engines": {
+    "tesseract": {
+      "load_s": 3.7579999343506643e-06,
+      "load_rss_delta_mb": 0.0,
+      "version": "5.3.4"
+    }
+  },
+  "resources": {
+    "peak_rss_mb": 617.054208,
+    "peak_child_rss_mb": 1281.04,
+    "cpu_core_equivalents": 1.396652839473165,
+    "wall_s": 42.83813293399999,
+    "gpu": "not used / not measured"
+  },
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "ram_gb": 16.9,
+    "opencv": "5.1.0",
+    "numpy": "2.5.3",
+    "engine": null,
+    "engine_version": null,
+    "git_commit": "a020a3b1b2b89353e362a2dc2fa2d0837eb822d0",
+    "git_dirty": false,
+    "gpu": "not used / not measured"
+  },
+  "schema_version": 1,
+  "derived_from": {
+    "run": "desk-dry-1_video-hlg-sdr_tesseract",
+    "op": "lexicon_snap:max_dist=2"
+  }
+}

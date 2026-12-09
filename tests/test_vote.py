@@ -14,3 +14,12 @@ def test_vote_majority_abstain_and_silent():
     assert v["pot"]["pred"] == "12" and v["pot"]["exact"]
     assert v["a"]["abstain"] and not v["a"]["silent_wrong"]
     assert v["b"]["silent_wrong"] and v["b"]["n_frames"] == 5
+
+
+def test_snap_to_roster():
+    from ocrbench.store import snap_to_roster
+    roster = ["Nimbus_Tilt", "Coral_41", "Koala96"]
+    assert snap_to_roster("NimbusTilt", roster) == "Nimbus_Tilt"
+    assert snap_to_roster("Coral41", roster) == "Coral_41"
+    assert snap_to_roster("Zebra", roster) == "Zebra"            # too far: unchanged
+    assert snap_to_roster("Ab1", ["Ab2", "Ab3"]) == "Ab1"         # tie: unchanged

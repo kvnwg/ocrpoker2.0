@@ -180,3 +180,43 @@ def _adapt_v0(d: Path) -> Run:
             "legacy": {k: r.get(k) for k in ("edit", "exact", "missing", "rejected", "confident_wrong")},
         })
     return Run(d, manifest, frames, preds)
+
+
+def _name_key(s: str) -> str:
+    return "".join(ch for ch in s.lower() if ch.isalnum())
+
+
+def snap_to_roster(pred: str, roster: list, max_dist: int = 2) -> str:
+    """Nearest roster name if it is unique and within max_dist edits (case, '_' and '-' ignored); else pred."""
+    from .ocr.base import levenshtein
+    if not pred or not roster:
+        return pred
+    k = _name_key(pred)
+    d = sorted((levenshtein(k, _name_key(n)), n) for n in roster)
+    if d[0][0] <= max_dist and (len(d) == 1 or d[1][0] > d[0][0]):
+        return d[0][1]
+    return pred
+
+
+def lexicon_snap(run: Run, out_dir, max_dist: int = 2) -> Path:
+    """Named hint variant (E034): snap name reads to the table roster. The roster stands in for an
+    independent seat list (on the Testing Hub: the hand-history export), so this is a '+lex' variant,
+    never the fair baseline. For fixtures the roster is the fixture's own name list. No inference."""
+    from . import fixtures as F
+    frames = {(f["frame_id"], f["mode"]): f for f in run.frames}
+    rosters: dict = {}
+    preds = []
+    for p in run.preds:
+        q = dict(p)
+        f = frames.get((p["frame_id"], p.get("mode", "pipeline")))
+        fid = (f or {}).get("fixture_id")
+        if p["kind"] == "name" and fid is not None and q.get("pred"):
+            fam = f.get("family") or "table"
+            if (fam, fid) not in rosters:
+                gt = F.ground_truth(fid, fam)
+                rosters[(fam, fid)] = sorted({v for k_, v in gt.items() if k_.endswith("_name")})
+            q["pred"] = snap_to_roster(q["pred"], rosters[(fam, fid)], max_dist)
+        preds.append(q)
+    m = {**run.manifest, "label": f"{run.label}+lex",
+         "derived_from": {"run": run.label, "op": f"lexicon_snap:max_dist={max_dist}"}}
+    return write_run(out_dir, m, run.frames, preds)
