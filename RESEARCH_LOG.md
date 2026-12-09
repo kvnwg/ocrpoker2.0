@@ -208,3 +208,15 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
 - E030 statements and their verification status are kept unchanged.
 - TH-dev-1 benchmark dependency: the matching OBS recording does not exist, so there is no ground truth for this session and no accuracy is reported for it. This is a missing dependency, separate from the suspension in E030.
 - Handoff summary in ROADMAP.md ("Status and handoff").
+- Clarification of the suspension (Claude, 2026-12-09): it is conditional, not unconditional. The single condition is the one stated above: the executed RA-2026-001 document or written word from GGPoker covering the recorded environment, placed in `datasets/provenance/`. Once that is on file, retrospective OCR evaluation of Testing Hub footage resumes within the scope in E031. The earlier remark about camera readers explained why an owner statement alone does not meet the condition; it is not a second, permanent restriction.
+
+## E032: multi-frame voting with abstention (physical-controlled-fixture, implemented, 2026-12-09)
+- Independent of the Testing Hub suspension; uses stored fixture runs only. Fixes the demonstrated failure type "wrong but confident" (CLAUDE.md: abstaining beats guessing).
+- `metrics.vote_rows` / `vote_summary` and `ocrbench vote <run> [--min-share 0.6]`: per (fixture, field), the most common accepted read across the frames that showed it is output if it holds at least 60% of them and is not tied; otherwise the field abstains. Pure post-processing of stored predictions; cluster-bootstrap 95% intervals by fixture. Test: `tests/test_vote.py`.
+- Results (tesseract, 5 frames per card, 4 cards; intervals are wide with 4 clusters, so nothing below is established):
+  | run | single-frame exact | single silent wrong | voted exact | voted coverage | voted silent wrong |
+  |---|---|---|---|---|---|
+  | desk-dry-2 | 82.2% [57.7, 97.2] | 4.9% | 79.7% [56.4, 94.4] | 81.1% | 1.4% |
+  | desk-dry-3 | 84.3% [62.6, 98.3] | 4.3% | 83.8% [57.7, 100] | 85.1% | 1.4% |
+- Reading: voting cuts silent errors by about two thirds at similar exact match, by turning disagreements into abstentions. The one remaining voted error is systematic, not noise (`Nimbus_Tilt` read as `NimbusTilt` in every frame), so voting cannot fix it; that needs a name lexicon or a different engine for underscores.
+- Not a default yet: needs a held-out run.

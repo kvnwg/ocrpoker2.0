@@ -21,7 +21,12 @@ Order agreed on 2026-12-03 (ADR-001 amendments): M0, audit, M1, M2, Pilot-0, the
 - Rig: validated on fixtures (E025-E027: 4K, macro off, AE/AF LOCK; table amounts 105/105 on two runs).
 - TH-dev-1 (`IMG_2539.MOV`): suspended in this repository (E030). Separately, a benchmark dependency is missing: no OBS screen recording and no sync screen exist for it, so no ground truth and no accuracy number can be produced for it. E029 is a first look without labels, not a measurement.
 - Authorization record: owner-stated items and their verification status are in E030; nothing independently verified yet; `datasets/provenance/` is empty.
-- Steps 1-6 below resume only when E030's condition is met.
+- The suspension is conditional (E030): it lifts when the executed RA-2026-001 document or written word from GGPoker is in `datasets/provenance/`. Steps 1-6 below resume then.
+- Independent work that continues meanwhile, on fixture data only:
+  - done: multi-frame voting with abstention (E032, `ocrbench vote`), silent errors about 4.5% to 1.4%;
+  - next: card ranks by template matching instead of OCR (demonstrated failure: red 8 read as 3 or blank, E027);
+  - next: name lexicon as a named variant (demonstrated failure: dropped underscore, E027, E032);
+  - pending held-out data: blur sigma 1.2 (E025-E027).
 
 ## Next (GGPoker-first, 2026-12-04, RESEARCH_LOG E021)
 | Step | What | Why this and not something slower |

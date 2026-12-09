@@ -455,3 +455,82 @@ def paired_runs(run_a: Run, run_b: Run, cond_a: str | None = None, cond_b: str |
 
     return {"mode": mode, "a": {"label": run_a.label, "condition": cond_a}, "b": {"label": run_b.label, "condition": cond_b},
             "n_boot": n_boot, "all": part(None), "table": part("table"), "ladder": part("ladder")}
+
+
+# ---------- multi-frame voting (E032) ----------
+
+def vote_rows(srows: list, min_share: float = 0.6) -> list:
+    """One decision per (cluster, field) from every frame that showed it.
+
+    Candidates are accepted, non-empty reads. The most common candidate is output when it holds at least
+    `min_share` of the frames that showed the field; otherwise the field abstains. Ties abstain.
+    Pure post-processing of stored predictions: no inference."""
+    groups: dict = {}
+    for r in srows:
+        if r["scored"]:
+            groups.setdefault((r["cluster"], r["field"]), []).append(r)
+    out = []
+    for (cl, field), rows in sorted(groups.items()):
+        counts: dict = {}
+        for r in rows:
+            if r["accepted"] and r["pred"]:
+                counts[r["pred"]] = counts.get(r["pred"], 0) + 1
+        ranked = sorted(counts.items(), key=lambda kv: -kv[1])
+        win = None
+        if ranked and ranked[0][1] / len(rows) >= min_share and (len(ranked) == 1 or ranked[1][1] < ranked[0][1]):
+            win = ranked[0][0]
+        gt = rows[0]["gt"]
+        out.append({"cluster": cl, "field": field, "kind": rows[0]["kind"], "n_frames": len(rows), "gt": gt,
+                    "pred": win, "abstain": win is None, "exact": win == gt,
+                    "silent_wrong": win is not None and win != gt})
+    return out
+
+
+def _vote_stats(vrows: list) -> dict:
+    n = len(vrows)
+    out_n = sum(not v["abstain"] for v in vrows)
+    return {"fields": n, "exact": sum(v["exact"] for v in vrows) / n if n else float("nan"),
+            "coverage": out_n / n if n else float("nan"),
+            "silent_wrong_rate": sum(v["silent_wrong"] for v in vrows) / n if n else float("nan")}
+
+
+def vote_summary(run: Run, policy: Policy | None = None, min_share: float = 0.6, cluster_by: str = "fixture",
+                 n_boot: int = N_BOOT, seed: int = BOOT_SEED) -> dict:
+    """Single-frame vs voted results for the pipeline mode, per kind, with cluster-bootstrap 95% intervals."""
+    policy = policy or Policy.from_manifest(run.manifest)
+    fr, srows, _ = _mode_rows(run, "pipeline", policy, cluster_by)
+    vrows = vote_rows(srows, min_share)
+    rng = np.random.default_rng(seed)
+
+    def ci(rows, key_fn):
+        cls = sorted({r["cluster"] for r in rows})
+        if not cls:
+            return [float("nan"), float("nan")]
+        by = {c: [r for r in rows if r["cluster"] == c] for c in cls}
+        vals = []
+        for _ in range(n_boot):
+            pick = rng.choice(len(cls), len(cls))
+            sample = [r for i in pick for r in by[cls[i]]]
+            vals.append(key_fn(sample))
+        return [_pct(np.array(vals), 2.5), _pct(np.array(vals), 97.5)]
+
+    def single(rows):
+        sc = [r for r in rows if r["scored"]]
+        n = len(sc)
+        return {"fields": n, "exact": sum(r["exact"] for r in sc) / n if n else float("nan"),
+                "coverage": sum(r["accepted"] for r in sc) / n if n else float("nan"),
+                "silent_wrong_rate": sum(r["accepted"] and not r["exact"] for r in sc) / n if n else float("nan")}
+
+    res = {"label": run.label, "source": run.source, "min_share": min_share, "policy": asdict(policy), "by_kind": {}}
+    kinds = sorted({v["kind"] for v in vrows}) + ["all"]
+    for k in kinds:
+        sv = [r for r in srows if r["scored"] and (k == "all" or r["kind"] == k)]
+        vv = [v for v in vrows if k == "all" or v["kind"] == k]
+        s, v = single(sv), _vote_stats(vv)
+        s["exact_ci"] = ci(sv, lambda x: single(x)["exact"])
+        s["silent_wrong_ci"] = ci(sv, lambda x: single(x)["silent_wrong_rate"])
+        v["exact_ci"] = ci(vv, lambda x: _vote_stats(x)["exact"])
+        v["silent_wrong_ci"] = ci(vv, lambda x: _vote_stats(x)["silent_wrong_rate"])
+        res["by_kind"][k] = {"single_frame": s, "voted": v}
+    res["voted_errors"] = [v for v in vrows if v["silent_wrong"]]
+    return res

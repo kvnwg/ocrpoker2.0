@@ -213,6 +213,11 @@ def main(argv=None) -> int:
     p.add_argument("run")
     _add_policy_args(p)
 
+    p = sub.add_parser("vote", help="multi-frame voting with abstention over a stored run (no inference)")
+    p.add_argument("run")
+    p.add_argument("--min-share", type=float, default=0.6, help="winning read must hold this share of frames")
+    _add_policy_args(p)
+
     p = sub.add_parser("report", help="markdown report(s) from stored runs (no inference)")
     p.add_argument("runs", nargs="+")
     p.add_argument("--compare", action="store_true")
@@ -363,6 +368,12 @@ def main(argv=None) -> int:
         from .store import load_run
         run_ = load_run(Path(a.run))
         print(json.dumps(run_summary(run_, _policy(a, run_.manifest), a.cluster, a.n_boot), indent=1, default=float))
+    elif a.cmd == "vote":
+        from .metrics import vote_summary
+        from .store import load_run
+        run_ = load_run(Path(a.run))
+        print(json.dumps(vote_summary(run_, _policy(a, run_.manifest), a.min_share, a.cluster, a.n_boot),
+                         indent=1, default=float))
     elif a.cmd == "report":
         from .report import compare_v1, render_v1
         from .store import load_run
