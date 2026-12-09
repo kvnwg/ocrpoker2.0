@@ -16,6 +16,13 @@ Order agreed on 2026-12-03 (ADR-001 amendments): M0, audit, M1, M2, Pilot-0, the
 | Pilot-0 protocol | written (docs/COLLECTION_PROTOCOL.md) |
 | Pilot-0 photos (25, full resolution, all four engines incl. Apple Vision) and video, video path (`video-eval`), HLG decode variant, text sharpness metric, contrast sweep, paired video vs photo | implemented; physical results preliminary (RESEARCH_LOG E013-E020) |
 
+## Status and handoff (2026-12-09, RESEARCH_LOG E028-E031)
+- Scope: offline OCR research on prerecorded footage only (CLAUDE.md "Scope"). No decision engine, strategy, gameplay automation, client interaction, detection evasion or live processing.
+- Rig: validated on fixtures (E025-E027: 4K, macro off, AE/AF LOCK; table amounts 105/105 on two runs).
+- TH-dev-1 (`IMG_2539.MOV`): suspended in this repository (E030). Separately, a benchmark dependency is missing: no OBS screen recording and no sync screen exist for it, so no ground truth and no accuracy number can be produced for it. E029 is a first look without labels, not a measurement.
+- Authorization record: owner-stated items and their verification status are in E030; nothing independently verified yet; `datasets/provenance/` is empty.
+- Steps 1-6 below resume only when E030's condition is met.
+
 ## Next (GGPoker-first, 2026-12-04, RESEARCH_LOG E021)
 | Step | What | Why this and not something slower |
 |---|---|---|

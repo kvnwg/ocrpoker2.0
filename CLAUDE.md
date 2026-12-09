@@ -10,6 +10,9 @@ Goal (Kevin, 2026-12-04): near-perfect OCR of the GGPoker Testing Hub interface 
 - Minimise silent errors (wrong but confident) while keeping coverage high: abstaining beats guessing.
 - Train a custom model only if simpler approaches cannot reach the same accuracy.
 
+## Scope (Kevin, 2026-12-09)
+This repository is an OCR and computer vision research project only: how accurately information can be extracted from prerecorded footage (image recognition, transcription accuracy, reproducible benchmarking). Out of scope, permanently: decision-engine integration, strategic recommendations, automated gameplay, any interaction with the poker client, detection-evasion functionality, live processing.
+
 ## Research boundary (non-negotiable)
 - Poker-specific testing happens only inside the GGPoker **Testing Hub**, under RA-2026-001 / ticket SUP-2026-847291-TRX (window 2026-12-03 to 2027-06-03; confirm the executed document is on file).
 - Public games are excluded. No public gameplay, no live play, no strategic recommendations from this repository, ever.
