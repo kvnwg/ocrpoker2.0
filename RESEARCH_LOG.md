@@ -178,3 +178,7 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
 - Blur check on the same frames: sigma 1.2 changes nothing on amounts (already 105/105), names 86/90, ranks 73/75; median 3 ranks 74/75. Still a candidate only.
 - Conclusion: the rig is good enough for the first Testing Hub recording. Run files in `results/desk-dry-2/`.
 - Repeat (`desk-dry-3`, 8.5 s, same settings): table amounts 105/105, names 84/90, ranks 71/75, same two error types (underscore dropped in `Nimbus_Tilt`, red 8 as 3 or blank). Result reproduced; no further fixture dry runs needed.
+
+## E028: recording discarded, outside the research boundary (2026-12-09)
+- Received `IMG_2539.MOV` (9.3 min, 4K) as the first Testing Hub recording. Sampled frames showed what looks like a regular GGPoker real-money cash table (real-money stakes in the table title, a leaderboard, other players' usernames and avatars), not a test environment. CLAUDE.md excludes public games and other users' information, so the file and the sampled frames were deleted without any processing. Nothing from it is stored or used.
+- Before any more table footage: written confirmation from GGPoker that the tables filmed are the Testing Hub under RA-2026-001, with test accounts only.
