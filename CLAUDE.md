@@ -15,6 +15,7 @@ Goal (Kevin, 2026-12-04): near-perfect OCR of the GGPoker Testing Hub interface 
 - Public games are excluded. No public gameplay, no live play, no strategic recommendations from this repository, ever.
 - No other users' accounts or private information. Discard any frame showing them.
 - Scope changes need new written approval from GGPoker. Do not widen scope on your own.
+- Session TH-dev-1 (`IMG_2539.MOV` plus its OBS recording): Testing Hub identity, test-only accounts and play money confirmed by Kevin; cleared for testing (RESEARCH_LOG E028). Do not re-ask on the visible stakes, leaderboard, usernames or avatars; reopen only on concrete contradicting evidence.
 - Controlled display fixtures (`ocrbench`) are the continuous physical-camera testbed; Testing Hub footage is for platform-specific offline evaluation.
 - Do not extrapolate synthetic or fixture results to GGPoker recognition accuracy.
 
