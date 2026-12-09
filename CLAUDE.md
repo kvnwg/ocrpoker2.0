@@ -15,7 +15,7 @@ Goal (Kevin, 2026-12-04): near-perfect OCR of the GGPoker Testing Hub interface 
 - Public games are excluded. No public gameplay, no live play, no strategic recommendations from this repository, ever.
 - No other users' accounts or private information. Discard any frame showing them.
 - Scope changes need new written approval from GGPoker. Do not widen scope on your own.
-- Session TH-dev-1 (`IMG_2539.MOV`): suspended 2026-12-09 (RESEARCH_LOG E030). The hand-history export shows real rake and jackpot fees, contradicting the play-money confirmation in E028. Do not process this footage or its hand histories until E030's resolution condition is met.
+- Session TH-dev-1 (`IMG_2539.MOV`): suspended 2026-12-09 (RESEARCH_LOG E030). Kevin states all money in it was simulated and the hub mirrors the live site (stakes, rake, jackpot fees, jackpot display); that statement is recorded in E030. Processing stays suspended until the executed RA-2026-001 document or written word from GGPoker is on file. The other sessions in the hand-history export are not covered by any confirmation.
 - Controlled display fixtures (`ocrbench`) are the continuous physical-camera testbed; Testing Hub footage is for platform-specific offline evaluation.
 - Do not extrapolate synthetic or fixture results to GGPoker recognition accuracy.
 
