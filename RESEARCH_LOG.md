@@ -222,3 +222,20 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
   | desk-dry-3 | 84.3% [62.6, 98.3] | 4.3% | 83.8% [57.7, 100] | 85.1% | 1.4% |
 - Reading: voting cuts silent errors by about two thirds at similar exact match, by turning disagreements into abstentions. The one remaining voted error is systematic, not noise (`Nimbus_Tilt` read as `NimbusTilt` in every frame), so voting cannot fix it; that needs a name lexicon or a different engine for underscores.
 - Not a default yet: needs a held-out run.
+
+## E033: card ranks by template matching (physical-controlled-fixture, implemented, 2026-12-09)
+- Demonstrated failure (E027): tesseract reads the red 8 as 3 or blank. Fix: `ocr/rank_template.py`, engine `rank-template`, routed per kind (`video-eval --route rank=rank-template`). Templates are clean renders from the fixture renderer (2 per rank), no camera data and no training; normalized cross-correlation with a few pixels of shift; abstains below score 0.55 or margin 0.06.
+- Four desktop dry runs, 75 rank fields each (tesseract for the other fields):
+  | run | tesseract ranks | template ranks |
+  |---|---|---|
+  | desk-dry-0 | 75/75 | 75/75 |
+  | desk-dry-1 | 72/75 | 70/75 |
+  | desk-dry-2 | 68/75 | 75/75 |
+  | desk-dry-3 | 71/75 | 74/75 |
+  | total | 286/300, about 8 wrong reads | 294/300, 0 wrong, 6 abstentions (all on one "6") |
+- Reading: the template matcher never guessed wrong; every miss is an abstention, which multi-frame voting (E032) absorbs. Paired intervals per run overlap (4 fixtures), so the accuracy gain is not established; the silent-error difference (about 8 vs 0 of 300) is the useful signal. For the Testing Hub the templates would come from that interface's own card images, not from these fixtures.
+
+## E034: name roster snap, hint variant `+lex` (physical-controlled-fixture, implemented, 2026-12-09)
+- Demonstrated failure (E027, E032): systematic name errors such as a dropped underscore, which voting cannot fix. Fix: `ocrbench lexicon-snap <run> --out <dir>` (store.lexicon_snap): a name read is replaced by the nearest roster name if it is unique and within 2 edits (case, '_' and '-' ignored). Post-processing of stored predictions. A named hint variant, never the fair baseline: the roster stands for an independent seat list (on the Testing Hub that would be the hand-history export); for fixtures it is the fixture's own name list.
+- Table names, tesseract: desk-dry-0 89 to 90/90, desk-dry-1 79 to 90/90, desk-dry-2 85 to 90/90, desk-dry-3 84 to 90/90; no read snapped to a wrong name. Ladder names (small text) 12-19 to 22-31 of 50.
+- Tests: `tests/test_vote.py::test_snap_to_roster`.

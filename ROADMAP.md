@@ -25,8 +25,8 @@ Authorization: see RESEARCH_LOG E030 first (status, condition and the continuity
 - The suspension is conditional (E030): it lifts when the executed RA-2026-001 document or written word from GGPoker is in `datasets/provenance/`. Steps 1-6 below resume then.
 - Independent work that continues meanwhile, on fixture data only:
   - done: multi-frame voting with abstention (E032, `ocrbench vote`), silent errors about 4.5% to 1.4%;
-  - next: card ranks by template matching instead of OCR (demonstrated failure: red 8 read as 3 or blank, E027);
-  - next: name lexicon as a named variant (demonstrated failure: dropped underscore, E027, E032);
+  - done: card ranks by template matching (E033): 294/300 with 0 wrong reads vs tesseract 286/300 with about 8 wrong;
+  - done: name roster snap, hint variant `+lex` (E034): table names 90/90 on all four dry runs, no wrong snaps;
   - pending held-out data: blur sigma 1.2 (E025-E027).
 
 ## Next (GGPoker-first, 2026-12-04, RESEARCH_LOG E021)
