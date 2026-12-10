@@ -277,8 +277,8 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
   | reader | rank exact | suit exact |
   |---|---|---|
   | tesseract on the rank corner (no hints) | 74.5% [60.4, 91.2] | not read |
-  | nearest template, leave-one-hand-out | 50.0% [51.6, 69.2 is the overall rank+suit interval] | 71.4% |
-  The template interval printed by metrics covers rank and suit together (60.7% overall, [51.6, 69.2]).
+  | nearest template, leave-one-hand-out | 50.0% | 71.4% |
+  The tesseract interval is for rank. For the template reader `ocrbench metrics` gives one interval for rank and suit together (60.7% overall, [51.6, 69.2]); separate per-kind intervals were not computed, so the 50.0% and 71.4% carry no interval and nothing is established between readers.
 - Errors: tesseract confuses 6 with `YY` or `I`, and J with 7 or `L`; template ranks fail mostly because a rank seen in only one hand has no template elsewhere (K and 6 appear in few hands). Suits: clubs read as spades 18 times and spades as clubs 8 times; the small suit mark is too coarse for a 24x16 template.
 - Reading: with 98 slots and 9 hands this only tells us where the failures are. A fixed rank crop works, tesseract is a usable but weak card reader, and a template matcher needs templates for every rank and suit, which the interface's own card art supplies once one clean example of each is cut from the footage (52 cards, not just the ones seen). The suit mark needs the large pip or a classifier on a bigger crop. Neither has been tried yet.
 - Limits: 4 s frame spacing; card transitions and overlays dropped by the stable-count rule; hole cards partially hidden by the name plate; villain names, amounts and the pot are unscored.
