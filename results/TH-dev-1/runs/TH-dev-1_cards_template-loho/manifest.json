@@ -1,0 +1,32 @@
+{
+  "label": "TH-dev-1_cards_template-loho",
+  "source": "physical-testing-hub",
+  "pipeline": {
+    "engine": "template-loho",
+    "route": null,
+    "enhance": "basic",
+    "grammar": "fixture-v1",
+    "localizer": "fixed-crops",
+    "modes": [
+      "pipeline"
+    ]
+  },
+  "policy": {
+    "reject_thr": 0.5,
+    "conf_thr": 0.8
+  },
+  "samples": {
+    "n": 27,
+    "splits": [
+      "dev"
+    ],
+    "sessions": [
+      "TH-dev-1"
+    ],
+    "families": [
+      "th"
+    ]
+  },
+  "disclaimer": "Physical GGPoker Testing Hub session TH-dev-1, retrospective offline evaluation (E030, E035). Dev session; labels from the hand history; template readers use other hands of the same session. Not a held-out result.",
+  "schema_version": 1
+}

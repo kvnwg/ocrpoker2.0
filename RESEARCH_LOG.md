@@ -268,3 +268,18 @@ Source: findings summary supplied by Kevin (PokerScribe physical report; OCRpoke
 - Hand-history index built (`sessions/TH-dev-1/hands.json`, out of git): 15 hands, start times 23:33:44 to 23:42:45 (export clock), video length 559 s. Hero cards in the first and last hands match what the video shows at its start (K 6) and end (A 3 with a J 4 5 flop), so hand start times map to video time with a single offset to be fitted from hero cards.
 - Finding that changes the scoring plan: the export anonymises every player except Hero (villains appear as 8-character hashes such as `a493c144`). There is no ground truth for villain names from this source, so seat names cannot be scored against it. Scoreable fields: Hero cards, board cards (rank and suit by street), starting stacks per seat, and amounts derived by replaying the bets. Names will be reported as consistency across frames (a stable roster per table), labelled as not scored against ground truth.
 - Next: fit the offset, extract frames per hand, localise the board and Hero cards with a card-template matcher built from the interface's own card faces, score cards per hand, then amounts.
+
+## E036: TH-dev-1 board cards against the hand history (physical-testing-hub, dev session, exploration, 2026-12-10)
+- Covered session only (E030). Offline and retrospective. Dev session: nothing here is a held-out result. Scripts `scripts/th_board.py` (slot occupancy, time alignment) and `scripts/th_cards.py` (crops, readers, run files in `results/TH-dev-1/runs/`, metrics from `ocrbench metrics`/`report`). Frames: 139 at 4 s spacing, HLG decoded with `hlg-sdr`.
+- Alignment: board-card count per frame has the same structure as the hand history; the offset that never shows more board cards than a hand reaches is hand-history time = video time + 10 s (1 inconsistent frame of 139). The first 38 s showed a "rabbit hunt" placeholder in the fourth slot, which counted as a card until the occupancy test used the card's left edge strip.
+- Labels: board cards per frame, from the history, for frames with a stable card count (98 card slots, 27 frames, 9 hands). Hole cards and all other fields are not scored yet.
+- Results (rank and suit of board cards; 95% cluster bootstrap by hand; overlapping intervals are not established):
+  | reader | rank exact | suit exact |
+  |---|---|---|
+  | tesseract on the rank corner (no hints) | 74.5% [60.4, 91.2] | not read |
+  | nearest template, leave-one-hand-out | 50.0% [51.6, 69.2 is the overall rank+suit interval] | 71.4% |
+  The template interval printed by metrics covers rank and suit together (60.7% overall, [51.6, 69.2]).
+- Errors: tesseract confuses 6 with `YY` or `I`, and J with 7 or `L`; template ranks fail mostly because a rank seen in only one hand has no template elsewhere (K and 6 appear in few hands). Suits: clubs read as spades 18 times and spades as clubs 8 times; the small suit mark is too coarse for a 24x16 template.
+- Reading: with 98 slots and 9 hands this only tells us where the failures are. A fixed rank crop works, tesseract is a usable but weak card reader, and a template matcher needs templates for every rank and suit, which the interface's own card art supplies once one clean example of each is cut from the footage (52 cards, not just the ones seen). The suit mark needs the large pip or a classifier on a bigger crop. Neither has been tried yet.
+- Limits: 4 s frame spacing; card transitions and overlays dropped by the stable-count rule; hole cards partially hidden by the name plate; villain names, amounts and the pot are unscored.
+- Next: full card templates from the interface art, suit from the large pip, then hole cards, then amounts replayed from the bets.
