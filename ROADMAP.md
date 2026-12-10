@@ -17,12 +17,12 @@ Order agreed on 2026-12-03 (ADR-001 amendments): M0, audit, M1, M2, Pilot-0, the
 | Pilot-0 photos (25, full resolution, all four engines incl. Apple Vision) and video, video path (`video-eval`), HLG decode variant, text sharpness metric, contrast sweep, paired video vs photo | implemented; physical results preliminary (RESEARCH_LOG E013-E020) |
 
 ## Status and handoff (2026-12-09, RESEARCH_LOG E028-E031)
-Authorization: see RESEARCH_LOG E030 first (status, condition and the continuity protocol in CLAUDE.md). Current status: condition not yet met; Testing Hub work suspended.
+Authorization: see RESEARCH_LOG E030 first (status, condition and the continuity protocol in CLAUDE.md). Current status: condition MET for session TH-dev-1 (2026-12-09) on 2026-12-10; offline retrospective work on it resumes. Other sessions are not covered.
 - Scope: offline OCR research on prerecorded footage only (CLAUDE.md "Scope"). No decision engine, strategy, gameplay automation, client interaction, detection evasion or live processing.
 - Rig: validated on fixtures (E025-E027: 4K, macro off, AE/AF LOCK; table amounts 105/105 on two runs).
 - TH-dev-1 (`IMG_2539.MOV`): suspended in this repository (E030). Separately, a benchmark dependency is missing: no OBS screen recording and no sync screen exist for it, so no ground truth and no accuracy number can be produced for it. E029 is a first look without labels, not a measurement.
 - Authorization record: owner-stated items and their verification status are in E030; nothing independently verified yet; `datasets/provenance/` is empty.
-- The suspension is conditional (E030): it lifts when the executed RA-2026-001 document or written word from GGPoker is in `datasets/provenance/`. Steps 1-6 below resume then.
+- The suspension was conditional (E030) and lifted for TH-dev-1 on 2026-12-10. Steps 1-6 below proceed for that session, retrospectively; a missing OBS recording limits ground truth to the hand-history export.
 - Independent work that continues meanwhile, on fixture data only:
   - done: multi-frame voting with abstention (E032, `ocrbench vote`), silent errors about 4.5% to 1.4%;
   - done: card ranks by template matching (E033): 294/300 with 0 wrong reads vs tesseract 286/300 with about 8 wrong;

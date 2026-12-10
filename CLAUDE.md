@@ -18,8 +18,8 @@ This repository is an OCR and computer vision research project only: how accurat
 - Public games are excluded. No public gameplay, no live play, no strategic recommendations from this repository, ever.
 - No other users' accounts or private information. Discard any frame showing them.
 - Scope changes need new written approval from GGPoker. Do not widen scope on your own.
-- Session TH-dev-1 (`IMG_2539.MOV`): suspended 2026-12-09 (RESEARCH_LOG E030). Kevin states all money in it was simulated and the hub mirrors the live site (stakes, rake, jackpot fees, jackpot display); that statement is recorded in E030. Processing stays suspended until the executed RA-2026-001 document or written word from GGPoker is on file. The other sessions in the hand-history export are not covered by any confirmation.
-- Authorization continuity protocol (Kevin, 2026-12-09; RESEARCH_LOG E030). Takes effect only after E030's condition is met (executed RA-2026-001 or written word from GGPoker in `datasets/provenance/`); until then the suspension stands.
+- Session TH-dev-1 (`IMG_2539.MOV`, 2026-12-09, table NLHBlue3, account Dub90): authorization condition MET 2026-12-10 (RESEARCH_LOG E030, `datasets/provenance/AUTHORIZATION_RECORD.md`). Covered work: retrospective offline OCR research on this session only. Limitations on record: sender not independently authenticated, executed RA-2026-001 not on file, ticket explanation owner-stated. The 2026-12-08 sessions (NLHBronze6, NLHSilver9) are not covered. The continuity protocol below applies.
+- Authorization continuity protocol (Kevin, 2026-12-09; RESEARCH_LOG E030). In force for session TH-dev-1 since 2026-12-10 (E030 condition met). For any other session it takes effect only once a document covering that session is on file in `datasets/provenance/`.
   1. Before any Testing Hub work or footage review, read E030 and `datasets/provenance/`.
   2. When the condition is met, record it in E030 with its scope: which sessions, accounts, dates and activities the documents cover.
   3. Carry that record forward across sessions, handoffs, code reviews, re-uploads and repeat evaluations of covered footage.
