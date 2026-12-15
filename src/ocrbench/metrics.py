@@ -45,6 +45,12 @@ class Policy:
     reject_invalid: bool = False
     conf_key: str = "conf"
 
+    def __post_init__(self):
+        for name in ("reject_thr", "conf_thr"):
+            value = getattr(self, name)
+            if isinstance(value, (bool, np.bool_)) or not 0 <= value <= 1:
+                raise ValueError(f"{name} must be a probability in [0, 1]")
+
     @classmethod
     def from_manifest(cls, manifest: dict, **overrides) -> "Policy":
         base = {k: v for k, v in (manifest.get("policy") or {}).items() if k in cls.__dataclass_fields__}
@@ -73,7 +79,7 @@ def score(preds: list, policy: Policy, clusters: dict | None = None) -> list:
         pred = r.get("pred") or ""
         c = r.get(policy.conf_key)
         try:
-            conf = float(c)
+            conf = float("nan") if isinstance(c, (bool, np.bool_)) else float(c)
         except (TypeError, ValueError, OverflowError):
             conf = float("nan")
         invalid_confidence = not (np.isfinite(conf) and 0.0 <= conf <= 1.0)
@@ -492,6 +498,8 @@ def vote_rows(srows: list, min_share: float = 0.6) -> list:
         if ranked and ranked[0][1] / len(rows) >= min_share and (len(ranked) == 1 or ranked[1][1] < ranked[0][1]):
             win = ranked[0][0]
         gt = rows[0]["gt"]
+        if any(r["gt"] != gt for r in rows):
+            raise ValueError(f"conflicting ground truth for {cl}/{field}")
         out.append({"cluster": cl, "field": field, "kind": rows[0]["kind"], "n_frames": len(rows), "gt": gt,
                     "pred": win, "abstain": win is None, "exact": win == gt,
                     "silent_wrong": win is not None and win != gt})
@@ -516,7 +524,7 @@ def vote_summary(run: Run, policy: Policy | None = None, min_share: float = 0.6,
 
     def ci(rows, key_fn):
         cls = sorted({r["cluster"] for r in rows})
-        if not cls:
+        if len(cls) < 2:
             return [float("nan"), float("nan")]
         by = {c: [r for r in rows if r["cluster"] == c] for c in cls}
         vals = []

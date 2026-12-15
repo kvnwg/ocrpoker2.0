@@ -84,9 +84,13 @@ def write_run(out_dir, manifest: dict, frames: list, preds: list) -> Path:
         raise ValueError(f"unknown modes: {sorted(bad)}")
     out.mkdir(parents=True, exist_ok=True)
     m = {**manifest, "schema_version": SCHEMA_VERSION}
-    (out / "manifest.json").write_text(json.dumps(m, indent=2, default=_default))
+    for name in ("manifest.json", "frames.jsonl", "predictions.jsonl", "summary.json", "fields.jsonl"):
+        if (out / name).exists():
+            raise FileExistsError(f"Existing run data in {out}. Choose a new output directory.")
+    with (out / "manifest.json").open("x") as fh:
+        json.dump(m, fh, indent=2, default=_default)
     for name, rows in (("frames.jsonl", frames), ("predictions.jsonl", preds)):
-        with (out / name).open("w") as fh:
+        with (out / name).open("x") as fh:
             for r in rows:
                 fh.write(json.dumps(r, default=_default) + "\n")
     return out
