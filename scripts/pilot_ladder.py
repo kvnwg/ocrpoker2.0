@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 import cv2
@@ -35,7 +34,15 @@ def variants(image, geom, card, r):
         yield name, direct(image, geom.H, r, method)
 
 
-def main(path, output):
+def channels(image, geom, card, r):
+    """Change only the grayscale input after the common canonical warp."""
+    crop = stages.extract(card, r)
+    yield "basic", prep_basic(crop)
+    for channel, plane in zip(("blue", "green", "red"), cv2.split(crop)):
+        yield channel, prep_basic(cv2.cvtColor(plane, cv2.COLOR_GRAY2BGR))
+
+
+def main(path, output, experiment=variants):
     if hashlib.sha256(path.read_bytes()).hexdigest() != (
             "88f6273daa69896966d589d40b61c7ca44f467ee1fe0008aace2e5e1d207de07"):
         raise ValueError("Expected original pilot")
@@ -64,7 +71,7 @@ def main(path, output):
                 raise ValueError(n)
             images, keys = [], []
             for region in layout.scored_regions("ladder"):
-                for arm, crop in variants(image, geom, card, region):
+                for arm, crop in experiment(image, geom, card, region):
                     images.append(crop)
                     keys.append((arm, region))
             for (arm, region), (raw, conf) in zip(keys, recognize(images, Path(tmp))):
@@ -95,4 +102,10 @@ def report(rows, frames):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("video", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--channels", action="store_true", help="Compare individual channels instead of scale")
+    args = parser.parse_args()
+    main(args.video, args.output, channels if args.channels else variants)

@@ -26,4 +26,26 @@ Paired 95% fixture bootstrap intervals for direct linear minus standard were −
 percentage points for correct coverage and −2 to +2 for accepted errors (2,000 draws,
 seed 20261203). Height 40 had the same correct count and three fewer errors, with
 error change interval −4 to +2 points. Three clusters from one recording cannot
-establish generalization. Prioritize new capture conditions over more scale tuning.
+establish generalization. Prioritize new capture conditions over more scale tuning.## Channel isolation follow-up
+
+Physical-controlled-fixture development only. Append `--channels` to the pilot_ladder.py
+command above with a new private directory. Replaces scale variants with single BGR
+planes after the same HLG-SDR warp, replicated to three channels before prep_basic.
+All 300 baseline predictions including raw text and confidence matched the preceding
+scale experiment exactly. Verified identical ordered frame IDs, fields and labels
+across the four arms. No external spend.
+
+| Input | Raw exact | Accepted correct | Accepted wrong | Withheld | Voted correct | Voted wrong |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard grayscale | 192 | 187 | 17 | 96 | 40 | 1 |
+| Blue | 167 | 165 | 18 | 117 | 35 | 1 |
+| Green | 198 | 187 | 28 | 85 | 39 | 2 |
+| Red | 167 | 162 | 14 | 124 | 32 | 1 |
+
+Green gained six raw matches but zero usable correct outputs and 11 accepted errors
+(+3.67 points, paired 95% fixture interval +2 to +5). Keep standard grayscale.
+Exploratory post hoc check on the same rows required an accepted baseline read
+and identical accepted text from at least one, two or three individual planes.
+Correct/wrong counts were 183/9, 167/8 and 145/3 respectively. The first rule
+removed eight errors at a cost of four correct outputs. Channels are correlated.
+Check that tradeoff on a different recording before considering any change.
