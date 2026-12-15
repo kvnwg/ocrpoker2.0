@@ -113,3 +113,36 @@ That exploratory combination mixes environments. Keep voting defaults unchanged.
 Checked missing observations and altered truth raise pairing errors, verified all
 540 distinct keys per nine-frame arm. No external spend. Test selective confidence
 calibration on separate fixture content before considering a change.
+
+## Confidence transfer on new ladder frames
+
+Run `python scripts/pilot_quarter.py ORIGINAL_MOV NEW_PRIVATE_DIRECTORY` in the same
+pilot environment. Training uses frozen unfiltered RapidOCR HLG-SDR predictions.
+Hold out each ladder fixture and train on the other two (200 fields, 40 distinct
+targets). Verify no target strings overlap the excluded fixture. Maximize accepted
+correct subject to at most 1% accepted wrong on training fields, breaking ties
+by fewer errors then higher threshold. This is an exploratory constraint, not the
+0.1% project goal. Grid 0.5/0.6/0.7/0.8/0.9/0.95/0.99/1, abstain if infeasible.
+
+All three folds selected 0.8 before inference. Each test frame lies halfway from
+an original frame to the following midpoint, using integer floor. All 12 new
+frames were disjoint from prior samples and passed identity checks. Same physical
+recording and previously studied fixtures. This is development evidence only.
+
+| Arm | Raw / 240 | Accepted correct | Wrong | Withheld | Voted correct / wrong / withheld |
+|---|---:|---:|---:|---:|---|
+| Tesseract basic 0.5 | 155 | 153 | 14 | 73 | 38 / 3 / 19 |
+| RapidOCR unfiltered 0.5 | 174 | 174 | 51 | 15 | 42 / 3 / 15 |
+| RapidOCR fold threshold | 174 | 103 | 3 | 134 | 26 / 1 / 33 |
+
+Thresholding removed 48 errors at the cost of 71 correct reads. All three residual
+errors came from fixture 0. Wrong rates per fixture were 3/80, 0/80, 0/80.
+Overall accepted error 1.25%, coverage 44.17%. Only three clusters with overlapping
+training folds, insufficient for a reliable generalization interval. Keep defaults.
+480 fresh reads. Verified identical paired keys and truth, threshold boundary,
+empty and leaking fold rejection, infeasible abstention and threshold reproduction.
+
+Close this recording's exploratory pixel phase. More fitting on the same frames
+risks overstating generalization. Next phase requires independent recording data
+with fresh text content. Do not treat repeated desktop cards as unseen text.
+No external spend. Keep raw files and predictions private.
