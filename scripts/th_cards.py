@@ -65,6 +65,23 @@ def suit_feat(img):
     red = float(((hsv[..., 1] > 90) & (hsv[..., 2] > 90)).mean())
     return np.concatenate([f, [8.0 * red]])
 
+def suit_shape(img):
+    """Suit from colour and outline, no training. Thresholds read off the TH-dev-1 board cards (a dev session):
+    red share of the crop separates hearts from diamonds, convex-hull solidity separates clubs from spades."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    red = float(((hsv[..., 1] > 90) & (hsv[..., 2] > 90)).mean())
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 1.5)
+    _, m = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cs:
+        return "", 0.0
+    c = max(cs, key=cv2.contourArea)
+    sol = cv2.contourArea(c) / max(cv2.contourArea(cv2.convexHull(c)), 1.0)
+    if red > 0.2:
+        return ("h", min(1.0, abs(red - 0.42) * 8 + 0.5)) if red > 0.42 else ("d", min(1.0, abs(red - 0.42) * 8 + 0.5))
+    return ("s", min(1.0, abs(sol - 0.92) * 8 + 0.5)) if sol > 0.92 else ("c", min(1.0, abs(sol - 0.92) * 8 + 0.5))
+
+
 def nearest(x, bank, labels, exclude_hand, hands):
     best, bl = 1e9, None
     for b, l, h in zip(bank, labels, hands):
@@ -84,7 +101,10 @@ def main():
     rbank = [feat(it["rank_img"]) for it in items]
     sbank = [suit_feat(it["suit_img"]) for it in items]
     hands_of = [it["hand"] for it in items]
-    runs = {"tesseract": [], "template-loho": []}
+    runs = {"tesseract": [], "tesseract+wl": [], "rapidocr-rec": [], "template-loho": [], "suit-shape": []}
+    eng = {n: get_engine(n) for n in ("tesseract+wl", "rapidocr-rec")}
+    for e in eng.values():
+        e.load()
     frames_rows = {}
     for idx, it in enumerate(items):
         fid = f"TH-dev-1/t{it['t']:05.1f}"
@@ -94,13 +114,18 @@ def main():
                 "setup": {"mount": "tripod", "display": "desktop", "capture": "video", "decode": "hlg-sdr"},
                 "session_id": "TH-dev-1"}
         frames_rows[fid] = {**base, "fixture_id": it["hand"], "family": "th", "stage": "ok"}
-        # tesseract rank (fair baseline, no hints)
-        raw, conf = tess.recognize(prep_basic(it["rank_img"]), "rank")
-        pred, valid = g.decode("rank", raw)
-        runs["tesseract"].append({**base, "fixture_id": it["hand"], "family": "th", "field": field + "_rank",
-                                  "kind": "rank", "group": field, "gt": it["rank"], "legible": True, "raw": raw,
-                                  "pred": pred, "valid": valid, "conf": float(conf), "engine": "tesseract",
-                                  "stage": "ok", "error": None, "ms": {}, "cached": False})
+        for name, e in (("tesseract", tess), ("tesseract+wl", eng["tesseract+wl"]), ("rapidocr-rec", eng["rapidocr-rec"])):
+            raw, conf = e.recognize(prep_basic(it["rank_img"]), "rank")
+            pred, valid = g.decode("rank", raw)
+            runs[name].append({**base, "fixture_id": it["hand"], "family": "th", "field": field + "_rank",
+                               "kind": "rank", "group": field, "gt": it["rank"], "legible": True, "raw": raw,
+                               "pred": pred, "valid": valid, "conf": float(conf), "engine": name,
+                               "stage": "ok", "error": None, "ms": {}, "cached": False})
+        lab, cf = suit_shape(it["suit_img"])
+        runs["suit-shape"].append({**base, "fixture_id": it["hand"], "family": "th", "field": field + "_suit",
+                                   "kind": "suit", "group": field, "gt": it["suit"], "legible": True, "raw": lab,
+                                   "pred": lab, "valid": True, "conf": float(cf), "engine": "suit-shape",
+                                   "stage": "ok", "error": None, "ms": {}, "cached": False})
         # template readers, templates from other hands only
         for kind, bank, labels, x in (("rank", rbank, [i["rank"] for i in items], rbank[idx]),
                                       ("suit", sbank, [i["suit"] for i in items], sbank[idx])):
