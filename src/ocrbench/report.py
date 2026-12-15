@@ -116,14 +116,18 @@ def render_v1(run, policy=None, cluster_by="fixture", n_boot=2000) -> str:
            f"- Machine: {env.get('platform')} ({env.get('machine')}), {env.get('cpu_count')} CPUs, "
            f"{env.get('ram_gb')} GB. Commit `{env.get('git_commit')}` dirty={env.get('git_dirty')}",
            "", "## Accuracy by mode", "",
-           "| mode | frames | fields | exact match | char acc | complete record | missing | coverage | accepted exact | conf. incorrect |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+           "Raw exact match includes rejected reads. Correct output and accepted wrong are shares of all scored fields.",
+           "", "| mode | frames | fields | raw exact | char acc | complete record | missing | coverage | accepted exact | correct output | accepted wrong | conf. incorrect |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for mode, e in s["modes"].items():
         o, c = e["overall"], e["ci"]
         out.append(f"| {MODE_LABEL.get(mode, mode)} | {o['n_frames']} | {o['n_fields']} | "
                    f"{_p(o['exact_match'])}{_ci(c['exact_match'])} | {_p(o['char_acc'])} | "
                    f"{_p(o['complete_record'])}{_ci(c['complete_record'])} | {_p(o['missing_rate'])} | "
-                   f"{_p(o['coverage'])} | {_p(o['accepted_exact'])} | {_p(o['confident_incorrect_rate'], 2)} |")
+                   f"{_p(o['coverage'])} | {_p(o['accepted_exact'])} | "
+                   f"{_p(o['correct_output_coverage'], 2)}{_ci(c['correct_output_coverage'], 2)} | "
+                   f"{_p(o['accepted_incorrect_rate'], 2)}{_ci(c['accepted_incorrect_rate'], 2)} | "
+                   f"{_p(o['confident_incorrect_rate'], 2)} |")
     b = s.get("error_budget")
     if b:
         out += ["", "## Error budget (percentage points, paired bootstrap)", "",
@@ -189,7 +193,7 @@ def render_v1(run, policy=None, cluster_by="fixture", n_boot=2000) -> str:
     if conf.get("n_scored"):
         rc = " ; ".join(f"t={r['thr']}: coverage {_p(r['coverage'])}, accuracy {_p(r['accepted_accuracy'])}"
                         for r in conf["risk_coverage"])
-        out += ["", "## Confidence (full pipeline, non-missing reads)", "",
+        out += ["", "## Confidence (full pipeline, non-missing reads with valid confidence)", "",
                 f"- AUROC (confidence ranks correct above wrong): {conf['auroc_conf_vs_correct']:.3f}; "
                 f"ECE: {conf['ece']:.3f}; mean confidence correct {conf['conf_mean_correct']:.3f} vs wrong "
                 f"{conf['conf_mean_incorrect']:.3f}", f"- Risk-coverage: {rc}"]

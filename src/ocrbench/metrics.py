@@ -4,9 +4,11 @@ Definitions (identical to the v0 harness wherever v0 defined them):
   scored field      ground truth known and legible
   missing           decoded prediction empty; includes fields of frames that failed localization
                     or identification when their ground truth is known
-  rejected          missing, or confidence < reject_thr, or (reject_invalid and grammar-invalid)
+  rejected          missing, invalid confidence, confidence < reject_thr, or (reject_invalid and grammar-invalid)
   accepted          not rejected; coverage = share of scored fields accepted
-  confident wrong   accepted, wrong, and confidence >= conf_thr
+  accepted wrong    accepted and wrong, regardless of the high-confidence threshold
+  correct coverage  accepted and exact as a share of all scored fields
+  confident wrong   accepted, wrong, and confidence >= conf_thr (a subset of accepted wrong)
   char_acc          1 - total edit distance / total ground-truth characters (floored at 0)
   complete record   every scored field of the frame exact; frames that failed before
                     recognition count as failures
@@ -30,7 +32,7 @@ from .store import Run
 BOOT_SEED = 20261203
 N_BOOT = 2000
 CI_METRICS = ("exact_match", "char_acc", "complete_record", "missing_rate", "rejection_rate", "coverage",
-              "accepted_exact", "confident_incorrect_rate")
+              "accepted_exact", "confident_incorrect_rate", "accepted_incorrect_rate", "correct_output_coverage")
 _STATS = ("rows", "exact", "edit", "gt_len", "missing", "rejected", "accepted", "acc_exact", "conf_wrong",
           "frames", "record_ok")
 _K = {name: i for i, name in enumerate(_STATS)}
@@ -42,6 +44,12 @@ class Policy:
     conf_thr: float = 0.8
     reject_invalid: bool = False
     conf_key: str = "conf"
+
+    def __post_init__(self):
+        for name in ("reject_thr", "conf_thr"):
+            value = getattr(self, name)
+            if isinstance(value, (bool, np.bool_)) or not 0 <= value <= 1:
+                raise ValueError(f"{name} must be a probability in [0, 1]")
 
     @classmethod
     def from_manifest(cls, manifest: dict, **overrides) -> "Policy":
@@ -70,9 +78,15 @@ def score(preds: list, policy: Policy, clusters: dict | None = None) -> list:
         scored = gt is not None and bool(r.get("legible", True))
         pred = r.get("pred") or ""
         c = r.get(policy.conf_key)
-        conf = float(c) if c is not None else 0.0
+        try:
+            conf = float("nan") if isinstance(c, (bool, np.bool_)) else float(c)
+        except (TypeError, ValueError, OverflowError):
+            conf = float("nan")
+        invalid_confidence = not (np.isfinite(conf) and 0.0 <= conf <= 1.0)
+        if invalid_confidence:
+            conf = 0.0
         missing = pred == ""
-        rejected = missing or conf < policy.reject_thr or (policy.reject_invalid and r.get("valid") is False)
+        rejected = missing or invalid_confidence or conf < policy.reject_thr or (policy.reject_invalid and r.get("valid") is False)
         exact = scored and pred == gt
         ms = r.get("ms") or {}
         crop_ms = None
@@ -87,7 +101,7 @@ def score(preds: list, policy: Policy, clusters: dict | None = None) -> list:
             "edit": levenshtein(pred, gt) if scored else 0, "exact": exact, "missing": missing,
             "rejected": rejected, "accepted": not rejected,
             "confident_wrong": (not rejected) and scored and (not exact) and conf >= policy.conf_thr,
-            "conf": conf, "valid": r.get("valid"), "crop_ms": crop_ms,
+            "conf": conf, "invalid_confidence": bool(invalid_confidence), "valid": r.get("valid"), "crop_ms": crop_ms,
         })
     return out
 
@@ -145,6 +159,8 @@ def summarize(frames: list, srows: list) -> dict:
         "rejection_rate": rejection,
         "coverage": 1.0 - rejection,
         "accepted_exact": _mean([r["exact"] for r in acc]),
+        "accepted_incorrect_rate": _mean([r["accepted"] and not r["exact"] for r in rows]),
+        "correct_output_coverage": _mean([r["accepted"] and r["exact"] for r in rows]),
         "confident_incorrect_rate": _mean([r["confident_wrong"] for r in rows]),
         "localize_fail_rate": _mean([f.get("stage") == "localize_fail" for f in frames]),
         "id_fail_rate": _mean([f.get("stage") == "id_fail" for f in frames]),
@@ -196,6 +212,8 @@ def _from_totals(T: np.ndarray) -> dict:
             "rejection_rate": rej,
             "coverage": 1 - rej,
             "accepted_exact": t["acc_exact"] / t["accepted"],
+            "accepted_incorrect_rate": (t["accepted"] - t["acc_exact"]) / t["rows"],
+            "correct_output_coverage": t["acc_exact"] / t["rows"],
             "confident_incorrect_rate": t["conf_wrong"] / t["rows"],
         }
 
@@ -480,6 +498,8 @@ def vote_rows(srows: list, min_share: float = 0.6) -> list:
         if ranked and ranked[0][1] / len(rows) >= min_share and (len(ranked) == 1 or ranked[1][1] < ranked[0][1]):
             win = ranked[0][0]
         gt = rows[0]["gt"]
+        if any(r["gt"] != gt for r in rows):
+            raise ValueError(f"conflicting ground truth for {cl}/{field}")
         out.append({"cluster": cl, "field": field, "kind": rows[0]["kind"], "n_frames": len(rows), "gt": gt,
                     "pred": win, "abstain": win is None, "exact": win == gt,
                     "silent_wrong": win is not None and win != gt})
@@ -504,7 +524,7 @@ def vote_summary(run: Run, policy: Policy | None = None, min_share: float = 0.6,
 
     def ci(rows, key_fn):
         cls = sorted({r["cluster"] for r in rows})
-        if not cls:
+        if len(cls) < 2:
             return [float("nan"), float("nan")]
         by = {c: [r for r in rows if r["cluster"] == c] for c in cls}
         vals = []
