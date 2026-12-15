@@ -55,8 +55,8 @@ def risk_coverage(scores: np.ndarray, labels: np.ndarray, thresholds=(0.0, 0.5, 
 
 
 def confidence_metrics(fields: list[dict]) -> dict:
-    """Over non-missing predictions only (a missing read has no confidence to judge)."""
-    rows = [r for r in fields if not r["missing"]]
+    """Over non-missing predictions with valid confidence only; coverage here is conditional."""
+    rows = [r for r in fields if not r["missing"] and not r.get("invalid_confidence", False)]
     if not rows:
         return {"n_scored": 0}
     s = np.array([r["conf"] for r in rows], float)
