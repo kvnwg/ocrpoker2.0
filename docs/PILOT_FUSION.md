@@ -59,3 +59,29 @@ using the same bootstrap as above. Three ladder fixtures cannot establish safety
 or a gain on unseen recordings. The effect includes extra interpolation. Keep voting.
 Three synthetic tests passed for translation direction, blank crops and group size.
 No changes to defaults or external spend.
+
+## Temporal sampling density
+
+Run `python scripts/pilot_temporal.py ORIGINAL_MOV NEW_PRIVATE_DIRECTORY CROSS_DIRECTORY/predictions.json`
+using the PILOT_CROSS environment. Physical development pilot only. Keep five frozen
+frame indices per fixture and add the integer midpoint of each adjacent pair. Verified
+all 36 new frames by marker family and decoded fixture ID before using labels.
+672 fresh HLG-SDR Tesseract observations. Identical field sets and labels in each arm.
+The midpoint-only sample is disjoint in time but shares all nine fixtures and one recording.
+
+| Frames per fixture | Required matching accepted reads | Correct | Wrong | Abstain |
+|---|---:|---:|---:|---:|
+| Original five | 3 | 146 | 2 | 20 |
+| Original first, middle, last | 2 | 144 | 1 | 23 |
+| Four midpoints only | 3 | 141 | 1 | 26 |
+| All nine | 6 | 145 | 1 | 22 |
+
+Nine frames increased field OCR work by 80%. Net change was one fewer correct
+ladder output and one fewer wrong table output. Both count differences had paired
+fixture bootstrap intervals of −3 to 0 (95%, 2,000 draws, seed 20261203, counts
+per nine sampled fixtures). Exploratory five-of-nine support gave the same totals.
+For 16 of 168 fields none of the nine raw decoded strings matched truth, even
+before confidence rejection. Voting cannot recover these by selecting an observed
+string. Keep five frames. Target systematic recognition failures before increasing
+sampling density. Three local midpoint checks passed for sorting, gaps and count.
+No external spend or changes to production defaults.
