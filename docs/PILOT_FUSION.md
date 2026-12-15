@@ -32,3 +32,30 @@ recognition errors. No production changes or external spend.
 
 Checks passed for five-crop arithmetic with a single outlier, rejection of short groups,
 baseline key uniqueness and rejection of mismatched ground truth.
+## Residual translation check
+
+Physical controlled pilot, same recording. Add `--refine` to the command above and
+use a new private output directory. This addresses whether remaining misalignment
+after the marker warp explains the earlier fusion deficit. For each field, register
+the four surrounding crops to the middle exposure by translation-only ECC.
+Require correlation at least 0.8 and displacement at most three canonical pixels.
+Use cubic interpolation with replicated borders, retaining original crops on
+nonconvergence or failed checks. Keep the baseline five-frame votes unchanged.
+
+All 672 fits passed. Median displacement was 0.184 px, 95th percentile 0.513 px.
+Verified identical source frame membership, field and truth for all 336 fused reads.
+
+| Method | Ladder correct / wrong / withheld | All correct / wrong / withheld |
+|---|---|---|
+| Vote | 40 / 1 / 19 | 146 / 2 / 20 |
+| Refined mean | 39 / 5 / 16 | 142 / 7 / 19 |
+| Refined median | 37 / 3 / 20 | 139 / 5 / 24 |
+| Both refined plus one accepted supporter on abstentions | 41 / 1 / 18 | 147 / 2 / 19 |
+
+Mean fusion recovered three correct ladder reads versus unrefined mean, but
+still had four more wrong than voting. The supported fallback added one correct
+read. Its ladder correct coverage change interval was 0 to +5 percentage points
+using the same bootstrap as above. Three ladder fixtures cannot establish safety
+or a gain on unseen recordings. The effect includes extra interpolation. Keep voting.
+Three synthetic tests passed for translation direction, blank crops and group size.
+No changes to defaults or external spend.

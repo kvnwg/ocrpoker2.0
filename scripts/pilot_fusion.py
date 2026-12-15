@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
+import argparse
 import tempfile
 
 import cv2
@@ -23,7 +23,35 @@ def fuse(crops):
             "median": np.median(stack, axis=0).astype(np.uint8)}
 
 
-def main(path, output):
+def register(crops):
+    """Refine residual translations to the central exposure, without reading labels."""
+    if len(crops) != 5 or any(c.shape != crops[2].shape for c in crops):
+        raise ValueError("Five equal-sized crops required")
+    target = cv2.cvtColor(crops[2], cv2.COLOR_BGR2GRAY)
+    aligned, shifts = list(crops), []
+    for i in (0, 1, 3, 4):
+        src = cv2.cvtColor(crops[i], cv2.COLOR_BGR2GRAY)
+        try:
+            score, warp = cv2.findTransformECC(
+                target, src, np.eye(2, 3, dtype=np.float32), cv2.MOTION_TRANSLATION,
+                (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 40, 1e-5))
+        except cv2.error as exc:
+            if exc.code != cv2.Error.StsNoConv:
+                raise
+            shifts.append(None)
+            continue
+        distance = float(np.linalg.norm(warp[:, 2]))
+        if not (score >= .8 and distance <= 3):
+            shifts.append(None)
+            continue
+        shifts.append(distance)
+        aligned[i] = cv2.warpAffine(crops[i], warp, target.shape[::-1],
+                                    flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP,
+                                    borderMode=cv2.BORDER_REPLICATE)
+    return aligned, shifts
+
+
+def main(path, output, refine=False):
     if hashlib.sha256(path.read_bytes()).hexdigest() != (
             "88f6273daa69896966d589d40b61c7ca44f467ee1fe0008aace2e5e1d207de07"):
         raise ValueError("Expected original pilot")
@@ -55,13 +83,17 @@ def main(path, output):
                                                     stages.extract(card, region).copy()))
         if proc.stdout.read() or proc.wait():
             raise RuntimeError("FFmpeg output mismatch")
-        images, keys = [], []
+        images, keys, shifts = [], [], []
         for (family, number, field), samples in sorted(groups.items()):
             ids = [s[0] for s in samples]
             labels = {truth[fid, field] for fid in ids}
             if len(set(ids)) != 5 or len(labels) != 1:
                 raise ValueError("Unstable fixture or duplicate frames")
-            for arm, crop in fuse([s[2] for s in samples]).items():
+            crops = [s[2] for s in samples]
+            if refine:
+                crops, distances = register(crops)
+                shifts.extend(distances)
+            for arm, crop in fuse(crops).items():
                 images.append(prep_basic(crop))
                 keys.append((arm, ids, field, samples[0][1], next(iter(labels))))
         rows = {"mean": [], "median": []}
@@ -70,6 +102,9 @@ def main(path, output):
             pred, valid = grammar.get("fixture-v1").decode(kind, raw)
             rows[arm].append(dict(frame_id=ids[0], members=ids, field=field, kind=kind, gt=gt,
                                   raw=raw, pred=pred, valid=valid, conf=conf))
+    if refine:
+        with (output / "shifts.json").open("x") as fp:
+            json.dump(shifts, fp)
     with (output / "fusion.json").open("x") as fp:
         json.dump(rows, fp)
 
@@ -125,8 +160,13 @@ def report(rows, baseline, frames):
 
 
 if __name__ == "__main__":
-    path, output, previous = map(Path, sys.argv[1:])
-    main(path, output)
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("path", "output", "previous"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--refine", action="store_true", help="Apply residual translation alignment")
+    args = parser.parse_args()
+    output, previous = args.output, args.previous
+    main(args.path, output, args.refine)
     run = store.load_run("results/runs/a-pilot-0_video-hlg-sdr_tesseract")
     report(json.loads((output / "fusion.json").read_text()),
            json.loads(previous.read_text())["HH"], run.select("pipeline")[0])
