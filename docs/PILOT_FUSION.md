@@ -85,3 +85,31 @@ before confidence rejection. Voting cannot recover these by selecting an observe
 string. Keep five frames. Target systematic recognition failures before increasing
 sampling density. Three local midpoint checks passed for sorting, gaps and count.
 No external spend or changes to production defaults.
+
+## Independent recognizer on systematic ladder misses
+
+Run `python scripts/pilot_rapid.py ORIGINAL_MOV NEW_PRIVATE_DIRECTORY CROSS_DIRECTORY/predictions.json TEMPORAL_DIRECTORY/midpoints.json`
+in the pilot environment. Physical development only. RapidOCR 1.2.3 recognition-only,
+same HLG-SDR warp and labels. Test both unfiltered and basic to separate preprocessing
+from model effects. 480 new reads over the four interleaved frames per fixture.
+Threshold 0.5, vote requires three of four. Confidence scales differ across engines.
+
+| Input | Raw / 240 | Accepted correct / wrong | Voted correct / wrong / withheld | Persistent subset correct / wrong / withheld |
+|---|---:|---|---|---|
+| Tesseract basic | 153 | 150 / 14 | 37 / 1 / 22 | 0 / 1 / 15 |
+| RapidOCR basic | 147 | 146 / 58 | 35 / 6 / 19 | 1 / 0 / 15 |
+| RapidOCR unfiltered | 178 | 178 / 43 | 43 / 3 / 14 | 2 / 1 / 13 |
+
+The subset comprises the 16 fields never read exactly by Tesseract over nine frames.
+Selection uses truth, so this diagnoses complementarity only. No runtime routing.
+Unfiltered RapidOCR gained two correct votes per ladder fixture over Tesseract.
+Both additional wrong votes occurred on one fixture. The paired fixture bootstrap
+95% interval for wrong-output change was 0 to +10 points (2,000 draws, seed 20261203).
+With three fixtures from one recording the identical correct-count changes do not
+establish precision. Combining these four frames with five historical RapidOCR sweep
+frames gave 43 correct and 2 wrong for unfiltered versus 39 and 1 for Tesseract.
+That exploratory combination mixes environments. Keep voting defaults unchanged.
+
+Checked missing observations and altered truth raise pairing errors, verified all
+540 distinct keys per nine-frame arm. No external spend. Test selective confidence
+calibration on separate fixture content before considering a change.
