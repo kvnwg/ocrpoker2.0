@@ -49,3 +49,30 @@ and identical accepted text from at least one, two or three individual planes.
 Correct/wrong counts were 183/9, 167/8 and 145/3 respectively. The first rule
 removed eight errors at a cost of four correct outputs. Channels are correlated.
 Check that tradeoff on a different recording before considering any change.
+
+## Cross-family check of channel agreement
+
+Run with `--channels --family table` and a new private output directory. Physical pilot,
+six table fixtures, 30 frames, 540 fields, 2,160 OCR crops. This tests a different
+fixture family from the same recording. It cannot establish recording independence.
+The rule fixed before this run retains an accepted grayscale prediction only when
+at least one separately accepted color channel gives identical decoded text.
+
+| Input | Accepted correct | Accepted wrong | Withheld | Voted correct | Voted wrong |
+|---|---:|---:|---:|---:|---:|
+| Standard grayscale | 527 | 6 | 7 | 106 | 1 |
+| Agreement | 525 | 5 | 10 | 106 | 1 |
+| Blue | 512 | 13 | 15 | 104 | 2 |
+| Green | 523 | 2 | 15 | 106 | 0 |
+| Red | 508 | 14 | 18 | 102 | 3 |
+
+Agreement lost two correct reads to prevent one accepted error. Paired 95% fixture
+bootstrap intervals for changes in correct coverage and accepted errors respectively
+were −0.74 to 0 and −0.56 to 0 percentage points. Voting counts stayed unchanged.
+Green's lower error count here contrasts with its higher ladder error count.
+Keep standard grayscale and voting. Four OCR passes have no demonstrated voting
+advantage here. Prioritize another recording before tuning this rule further.
+
+All 540 baseline rows matched the HH replay exactly. Recomputed ladder agreement
+reproduced 183 correct and 9 wrong. Three local unit tests passed covering rejection,
+shared errors and invalid pairings. No external spend or default changes.

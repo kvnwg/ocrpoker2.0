@@ -1,4 +1,4 @@
-"""Compare resampling on the A-pilot-0 small-text ladder. No changes to defaults."""
+"""Compare resampling or color channels on A-pilot-0 fixtures. No changes to defaults."""
 import hashlib
 import json
 import os
@@ -42,17 +42,17 @@ def channels(image, geom, card, r):
         yield channel, prep_basic(cv2.cvtColor(plane, cv2.COLOR_GRAY2BGR))
 
 
-def main(path, output, experiment=variants):
+def main(path, output, experiment=variants, family="ladder"):
     if hashlib.sha256(path.read_bytes()).hexdigest() != (
             "88f6273daa69896966d589d40b61c7ca44f467ee1fe0008aace2e5e1d207de07"):
         raise ValueError("Expected original pilot")
     output.mkdir(exist_ok=False)
     run = store.load_run("results/runs/a-pilot-0_video-hlg-sdr_tesseract")
     frames, preds = run.select("pipeline")
-    frames = [f for f in frames if f["family"] == "ladder"]
+    frames = [f for f in frames if f["family"] == family]
     truth = {(p["frame_id"], p["field"]): p["gt"] for p in preds}
     selected = {int(f["frame_id"].split("/f")[-1]): f for f in frames}
-    if len(selected) != 15 or len(truth) != 840:
+    if len(selected) != (15 if family == "ladder" else 30) or len(truth) != 840:
         raise ValueError("Unexpected pilot cohort")
     select = "+".join(f"eq(n\\,{n})" for n in sorted(selected))
     filters = "select=" + select + ",scale=in_color_matrix=bt2020:in_range=tv:out_range=pc,format=rgb48le"
@@ -64,13 +64,13 @@ def main(path, output, experiment=variants):
             rgb = np.frombuffer(proc.stdout.read(1080 * 1920 * 6), "<u2").reshape(1080, 1920, 3)
             image = video.hlg_to_sdr(rgb)
             geom = stages.ArucoLocalizer()(image)
-            if not geom.ok or geom.family != "ladder":
+            if not geom.ok or geom.family != family:
                 raise ValueError(n)
             card = stages.warp(image, geom)
             if stages.identify(card) != frame["fixture_id"]:
                 raise ValueError(n)
             images, keys = [], []
-            for region in layout.scored_regions("ladder"):
+            for region in layout.scored_regions(family):
                 for arm, crop in experiment(image, geom, card, region):
                     images.append(crop)
                     keys.append((arm, region))
@@ -86,19 +86,49 @@ def main(path, output, experiment=variants):
     report(rows, frames)
 
 
+def agreement(rows, clusters):
+    """Retain an accepted grayscale read only with one accepted channel match."""
+    def index(data):
+        keyed = {(p["frame_id"], p["field"]): p for p in data}
+        if len(keyed) != len(data):
+            raise ValueError("Duplicate field")
+        return keyed
+
+    base = index(metrics.score(rows["basic"], metrics.Policy(), clusters))
+    supported = set()
+    for channel in ("blue", "green", "red"):
+        other = index(metrics.score(rows[channel], metrics.Policy(), clusters))
+        if base.keys() != other.keys():
+            raise ValueError("Different field sets")
+        for k, r in other.items():
+            if r["gt"] != base[k]["gt"]:
+                raise ValueError("Different labels")
+            if r["accepted"] and r["pred"] == base[k]["pred"]:
+                supported.add(k)
+    return [r if k in supported else dict(r, accepted=False, rejected=True, confident_wrong=False)
+            for k, r in base.items()]
+
+
 def report(rows, frames):
     clusters = metrics.cluster_map(frames)
     baseline = metrics.score(rows["basic"], metrics.Policy(), clusters)
+    expected = sum(len(layout.scored_regions(f["family"])) for f in frames)
     for arm, data in rows.items():
-        if len(data) != 300 or len({(p["frame_id"], p["field"]) for p in data}) != 300:
-            raise ValueError("Incomplete ladder")
+        if len(data) != expected or len({(p["frame_id"], p["field"]) for p in data}) != expected:
+            raise ValueError("Incomplete cohort")
         scored = metrics.score(data, metrics.Policy(), clusters)
-        votes = metrics.vote_rows(scored)
-        print(arm, sum(r["exact"] for r in scored), sum(r["accepted"] and r["exact"] for r in scored),
-              sum(r["accepted"] and not r["exact"] for r in scored),
-              sum(v["exact"] for v in votes), sum(v["silent_wrong"] for v in votes))
-        for key in ("correct_output_coverage", "accepted_incorrect_rate"):
-            print(key, metrics.paired_diff(frames, scored, frames, baseline, clusters, metric=key))
+        summarize_arm(arm, scored, frames, baseline, clusters)
+    if "green" in rows:
+        summarize_arm("agreement", agreement(rows, clusters), frames, baseline, clusters)
+
+
+def summarize_arm(arm, scored, frames, baseline, clusters):
+    votes = metrics.vote_rows(scored)
+    print(arm, sum(r["exact"] for r in scored), sum(r["accepted"] and r["exact"] for r in scored),
+          sum(r["accepted"] and not r["exact"] for r in scored),
+          sum(v["exact"] for v in votes), sum(v["silent_wrong"] for v in votes))
+    for key in ("correct_output_coverage", "accepted_incorrect_rate"):
+        print(key, metrics.paired_diff(frames, scored, frames, baseline, clusters, metric=key))
 
 
 if __name__ == "__main__":
@@ -107,5 +137,6 @@ if __name__ == "__main__":
     parser.add_argument("video", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--channels", action="store_true", help="Compare individual channels instead of scale")
+    parser.add_argument("--family", choices=("table", "ladder"), default="ladder")
     args = parser.parse_args()
-    main(args.video, args.output, channels if args.channels else variants)
+    main(args.video, args.output, channels if args.channels else variants, args.family)
